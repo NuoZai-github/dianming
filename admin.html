@@ -161,8 +161,10 @@ const H={ // history helpers
   at:(mid,i)=>{const a=S.hist.cnt[mid];return a?a[i]:0},
   gpct:(g,i)=>{const ms=g.members||[];if(!ms.length)return 0;return ms.reduce((s,m)=>s+H.at(m.id,i),0)/(ms.length*ITEMS.length)},
   allPct:(i)=>{const ms=allMembers();if(!ms.length)return 0;return ms.reduce((s,m)=>s+H.at(m.id,i),0)/(ms.length*ITEMS.length)},
-  streak:(mid)=>{let n=0;for(let i=H.L()-1;i>=0;i--){if(H.at(mid,i)===0)n++;else break}return n},
-  avg:(mid)=>{const L=H.L();if(L<1)return 0;let s=0;for(let i=0;i<L;i++)s+=H.at(mid,i);return s/L}
+  // 新加入的人，从他加入那一周才开始算
+  from:(mid)=>{const m=allMembers().find(x=>x.id===mid);if(!m||!m.added_at)return 0;const w=wid(weekStart(new Date(m.added_at)));const i=S.hist.weeks.findIndex(x=>wid(x)>=w);return i<0?S.hist.weeks.length:i},
+  streak:(mid)=>{let n=0;for(let i=H.L()-1;i>=H.from(mid);i--){if(H.at(mid,i)===0)n++;else break}return n},
+  avg:(mid)=>{const L=H.L(),a=H.from(mid);if(L-a<1)return null;let s=0;for(let i=a;i<L;i++)s+=H.at(mid,i);return s/(L-a)}
 };
 const pct=v=>Math.round(v*100)+'%';
 const lv=c=>c===0?0:c<=3?1:c<=6?2:c<=9?3:4;
@@ -205,15 +207,17 @@ function statsHTML(){
   const L=H.L(),ms=allMembers(),N=ms.length;
   const filled=ms.filter(m=>H.at(m.id,L)>0).length;
   const thisAvg=N?ms.reduce((s,m)=>s+H.at(m.id,L),0)/N:0;
-  const lastP=H.allPct(L-1),prevP=L>=2?H.allPct(L-2):null;
-  const diff=prevP===null?null:Math.round((lastP-prevP)*100);
+  const lastP=L>=1?H.allPct(L-1):null,prevP=L>=2?H.allPct(L-2):null;
+  const diff=prevP===null||lastP===null?null:Math.round((lastP-prevP)*100);
   const care=ms.map(m=>({m,s:H.streak(m.id)})).filter(x=>x.s>=2).sort((a,b)=>b.s-a.s);
-  const fullAvg=N&&L>0?ms.reduce((s,m)=>s+H.avg(m.id),0)/N:0;
+  const avgs=ms.map(m=>H.avg(m.id)).filter(v=>v!==null);
+  const fullAvg=avgs.length?avgs.reduce((s,v)=>s+v,0)/avgs.length:null;
+  const since=S.hist.clipped?`<div class="notice">系统从 ${rangeLabel(S.hist.weeks[0])} 那一周开始使用，之前的周不列入计算。</div>`:'';
 
-  const kpis=`<div class="kpis">
+  const kpis=since+`<div class="kpis">
     <div class="kpi"><span class="k">本周已填写</span><span class="v">${filled}<small> / ${N} 人</small></span><span class="d">还没填：${N-filled} 人（本周进行中）</span></div>
-    <div class="kpi"><span class="k">上周整体完成度</span><span class="v">${pct(lastP)}</span><span class="d">${diff===null?'—':(diff>=0?'比前一周 ▲ '+diff:'比前一周 ▼ '+(-diff))+' 个百分点'}</span></div>
-    <div class="kpi"><span class="k">平均每人每周</span><span class="v">${fullAvg.toFixed(1)}<small> / 10 项</small></span><span class="d">近 ${L} 个完整周</span></div>
+    <div class="kpi"><span class="k">上周整体完成度</span><span class="v">${lastP===null?'—':pct(lastP)}</span><span class="d">${lastP===null?'系统使用满一周后才会有':diff===null?'—':(diff>=0?'比前一周 ▲ '+diff:'比前一周 ▼ '+(-diff))+' 个百分点'}</span></div>
+    <div class="kpi"><span class="k">平均每人每周</span><span class="v">${fullAvg===null?'—':fullAvg.toFixed(1)}<small> / 10 项</small></span><span class="d">${L?`近 ${L} 个完整周`:'系统使用满一周后才会有'}</span></div>
     <div class="kpi ${care.length?'alert':''}"><span class="k">需要关心</span><span class="v">${care.length}<small> 人</small></span><span class="d">连续 2 周以上没有任何记录</span></div>
   </div>`;
 
@@ -225,8 +229,8 @@ function statsHTML(){
   // 各项操练（只算完整周）
   const weeksFull=L;let rows=ITEMS.map(it=>{let n=0;ms.forEach(m=>{const x=S.hist.items[m.id];if(x&&x[it.k])n+=x[it.k]});const max=N*weeksFull;return {t:it.t,n,max,p:max?n/max:0}});
   rows.sort((a,b)=>b.p-a.p);
-  const items=`<section class="sheet"><div class="sheet-head"><div><h2>各项操练参与率</h2><p>近 ${weeksFull} 个完整周，全部组员</p></div></div><div class="pad"><div class="hbars">${
-    rows.map(r=>`<div class="hb" data-tip="${esc(r.t)}：${r.n} 人次 / 可能 ${r.max} 人次（${pct(r.p)}）"><span class="l">${esc(r.t)}</span><span class="track"><i style="width:${(r.p*100).toFixed(1)}%"></i></span><span class="v">${pct(r.p)}</span></div>`).join('')}</div></div></section>`;
+  const items=`<section class="sheet"><div class="sheet-head"><div><h2>各项操练参与率</h2><p>${weeksFull?`近 ${weeksFull} 个完整周，全部组员`:'第一周还在进行中，下面先显示本周到目前为止'}</p></div></div><div class="pad"><div class="hbars">${
+    (weeksFull?rows:ITEMS.map(it=>{const n=ms.filter(m=>S.marks.has(m.id+'|'+it.k)&&isThisWeek(S.week)).length;return {t:it.t,n,max:N,p:N?n/N:0}}).sort((a,b)=>b.p-a.p)).map(r=>`<div class="hb" data-tip="${esc(r.t)}：${r.n} 人次 / 可能 ${r.max} 人次（${pct(r.p)}）"><span class="l">${esc(r.t)}</span><span class="track"><i style="width:${(r.p*100).toFixed(1)}%"></i></span><span class="v">${pct(r.p)}</span></div>`).join('')}</div></div></section>`;
 
   const careList=`<section class="sheet"><div class="sheet-head"><div><h2>需要关心</h2><p>连续 2 周以上没有任何记录（不算本周）</p></div></div><div class="pad">${
     care.length?`<ul class="care">${care.map(x=>`<li><span class="av">${esc(initial(x.m.name))}</span><div><div>${esc(x.m.name)}</div><div class="g">${esc(x.m.g.name)}</div></div><span class="st warn">⚠ 连续 ${x.s} 周</span></li>`).join('')}</ul>`
@@ -237,7 +241,7 @@ function statsHTML(){
   const body=S.groups.map(g=>`<tr class="grow"><td colspan="${S.hist.weeks.length+3}"><span class="dot" style="background:${gColor(g)}"></span>${esc(g.name)}</td></tr>`+
     (g.members||[]).map(m=>{const st=H.streak(m.id),c=H.at(m.id,L);
       const status=st>=2?`<span class="st warn">⚠ ${st} 周没填</span>`:c>0?`<span class="st ok">✓ 本周已填</span>`:`<span class="st mute">本周未填</span>`;
-      return `<tr><td class="c-name">${esc(m.name)}</td>${S.hist.weeks.map((w,i)=>{const v=H.at(m.id,i);return `<td class="hc lv${lv(v)}" data-tip="${esc(m.name)} · ${rangeLabel(w)}：${v}/10">${v||''}</td>`}).join('')}<td class="meta">${H.avg(m.id).toFixed(1)}</td><td>${status}</td></tr>`}).join('')).join('');
+      return `<tr><td class="c-name">${esc(m.name)}</td>${S.hist.weeks.map((w,i)=>{const v=H.at(m.id,i);return `<td class="hc lv${lv(v)}" data-tip="${esc(m.name)} · ${rangeLabel(w)}：${v}/10">${v||''}</td>`}).join('')}<td class="meta">${(a=>a===null?'—':a.toFixed(1))(H.avg(m.id))}</td><td>${status}</td></tr>`}).join('')).join('');
   const heat=`<section class="sheet"><div class="sheet-head"><div><h2>每个人每周完成项数</h2><p>格子数字 = 那一周勾了几项（满分 10）</p></div>
     <div class="scale">0<i class="lv0"></i><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i>10</div></div>
     <div class="scroll"><table class="heat"><thead><tr><th class="c-name">组员</th>${heads}<th>平均</th><th>状态</th></tr></thead><tbody>${body}</tbody></table></div></section>`;
@@ -280,7 +284,7 @@ function csv(){
   const L=H.L(),q=v=>'"'+String(v).replace(/"/g,'""')+'"';
   const head=['组别','姓名',...S.hist.weeks.map((w,i)=>wid(w)+(i===L?'（本周）':'')),'完整周平均','连续未填周数'];
   const lines=[head.map(q).join(',')];
-  S.groups.forEach(g=>(g.members||[]).forEach(m=>lines.push([g.name,m.name,...S.hist.weeks.map((_,i)=>H.at(m.id,i)),H.avg(m.id).toFixed(1),H.streak(m.id)].map(q).join(','))));
+  S.groups.forEach(g=>(g.members||[]).forEach(m=>lines.push([g.name,m.name,...S.hist.weeks.map((_,i)=>H.at(m.id,i)),(a=>a===null?'':a.toFixed(1))(H.avg(m.id)),H.streak(m.id)].map(q).join(','))));
   const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`点名统计_${wid(S.hist.weeks[0])}_至_${wid(S.hist.weeks[L])}.csv`;
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
@@ -315,9 +319,9 @@ function sheetHTML(g){
   const rows=ms.map((mm,i)=>{const n=countOf(mm.id);
     return `<tr><td class="c-no">${i+1}</td><td class="c-name"><div class="who"><span class="av">${esc(initial(mm.name))}</span><span>${esc(mm.name)}${mm.phone||mm.note?`<small class="sub">${esc([mm.phone,mm.note].filter(Boolean).join(' · '))}</small>`:''}</span></div></td>
       ${ITEMS.map(it=>`<td><button class="chk" data-act="tog" data-m="${esc(mm.id)}" data-k="${it.k}" aria-pressed="${has(mm.id,it.k)}" aria-label="${esc(mm.name)} ${it.t}">${CHECK}</button></td>`).join('')}
-      <td class="prog"><b>${n}/10</b><div class="bar"><i style="width:${n*10}%"></i></div></td>
+      <td class="prog" data-prog="${esc(mm.id)}"><b>${n}/10</b><div class="bar"><i style="width:${n*10}%"></i></div></td>
       <td class="c-note"><input class="note" id="note-${esc(mm.id)}" data-m="${esc(mm.id)}" value="${esc(S.notes[mm.id]||'')}" placeholder="备注" maxlength="500"></td></tr>`}).join('');
-  const foot=ITEMS.map(it=>`<td>${ms.filter(mm=>has(mm.id,it.k)).length}</td>`).join('');
+  const foot=ITEMS.map(it=>`<td data-foot="${it.k}">${ms.filter(mm=>has(mm.id,it.k)).length}</td>`).join('');
   const gp=Math.round(ms.reduce((a,mm)=>a+countOf(mm.id),0)/(ms.length*ITEMS.length)*100);
   return `<section class="sheet ${gcls}-g">${head}<div class="scroll"><table>
     <thead><tr><th class="c-no">序</th><th class="c-name">姓名</th>${ITEMS.map(i=>`<th class="item">${i.t}</th>`).join('')}<th>进度</th><th class="c-note">备注</th></tr></thead>
@@ -381,23 +385,42 @@ async function loadGroups(){
 }
 async function loadWeek(){
   const t=++token;
-  try{const d=await loadWeekData(sb,S.week);if(t!==token)return;S.marks=d.marks;S.notes=d.notes;if(S.tab!=='stats')render()}
+  try{const d=await loadWeekData(sb,S.week);if(t!==token)return;S.marks=d.marks;S.notes=d.notes;if(S.tab!=='stats'&&S.tab!=='notice'&&!patchSheet())render()}
   catch(_){toast('记录载入失败，请重新整理页面')}
 }
 async function loadHist(){
-  const t=++htoken,range=S.range,start=addWeeks(thisWeek,-(range-1));
+  const t=++htoken,range=S.range;let start=addWeeks(thisWeek,-(range-1)),clipped=false;
   try{
+    // 系统开始使用的那一周（最早一笔周一开始的记录）；更早的周不列入计算
+    const first=await sb.from('marks').select('week_id').order('week_id').limit(50);
+    const launch=(first.data||[]).map(r=>r.week_id).find(w=>{const [y,m,d]=w.split('-').map(Number);return new Date(y,m-1,d).getDay()===1});
+    if(launch){const [y,m,d]=launch.split('-').map(Number);const lw=new Date(y,m-1,d);if(lw>start){start=lw;clipped=true}}
+    else{start=thisWeek;clipped=true}
     const rows=await fetchAll(()=>sb.from('marks').select('week_id,member_id,item').gte('week_id',wid(start)).lte('week_id',wid(thisWeek)).order('week_id').order('member_id').order('item'));
     if(t!==htoken)return;
-    const weeks=[];for(let i=0;i<range;i++)weeks.push(addWeeks(start,i));
+    const weeks=[];for(let w=new Date(start);w<=thisWeek;w=addWeeks(w,1))weeks.push(new Date(w));
     const idx={};weeks.forEach((w,i)=>idx[wid(w)]=i);
-    const cnt={},items={},L=range-1;
+    const n=weeks.length,cnt={},items={},L=n-1;
     rows.forEach(r=>{const i=idx[r.week_id];if(i===undefined)return;
-      (cnt[r.member_id]||(cnt[r.member_id]=new Array(range).fill(0)))[i]++;
+      (cnt[r.member_id]||(cnt[r.member_id]=new Array(n).fill(0)))[i]++;
       if(i<L){const it=items[r.member_id]||(items[r.member_id]={});it[r.item]=(it[r.item]||0)+1}});
-    S.hist={weeks,cnt,items,range};S.histErr=false;
+    S.hist={weeks,cnt,items,range,clipped};S.histErr=false;
   }catch(_){if(t===htoken)S.histErr=true}
   if(S.tab==='stats')render();
+}
+// 点名表只更新有变化的格子，不重画整页（不闪、横向位置不跑掉）。不是点名表时回传 false
+function patchSheet(){
+  const g=group(S.tab),tb=document.querySelector('#main table');
+  if(!g||S.editing||!tb||!tb.querySelector('.chk'))return false;
+  const ms=g.members||[];
+  if(tb.querySelectorAll('[data-prog]').length!==ms.length)return false;
+  tb.querySelectorAll('.chk').forEach(b=>b.setAttribute('aria-pressed',String(has(b.dataset.m,b.dataset.k))));
+  tb.querySelectorAll('[data-prog]').forEach(td=>{const n=countOf(td.dataset.prog);td.querySelector('b').textContent=n+'/10';td.querySelector('i').style.width=n*10+'%'});
+  tb.querySelectorAll('[data-foot]').forEach(td=>td.textContent=ms.filter(m=>has(m.id,td.dataset.foot)).length);
+  tb.querySelectorAll('input.note').forEach(i=>{if(i!==document.activeElement)i.value=S.notes[i.dataset.m]||''});
+  const gp=ms.length?Math.round(ms.reduce((a,m)=>a+countOf(m.id),0)/(ms.length*ITEMS.length)*100):0;
+  const tf=tb.querySelector('tfoot .prog b');if(tf)tf.textContent=gp+'%';
+  return true;
 }
 function refreshSoon(){clearTimeout(refreshT);refreshT=setTimeout(()=>{if(pending>0)refreshSoon();else loadWeek()},300);
   clearTimeout(histT);histT=setTimeout(loadHist,1500)}
@@ -418,7 +441,7 @@ document.addEventListener('click',async e=>{
   if(act==='range'){S.range=+b.dataset.n;store('range',S.range);render();loadHist()}
   else if(act==='csv')csv();
   else if(act==='tog'){const mid=b.dataset.m,k=b.dataset.k,key=mid+'|'+k,val=!S.marks.has(key);
-    val?S.marks.add(key):S.marks.delete(key);render();pending++;const err=await setMark(sb,S.week,mid,k,val);pending--;
+    val?S.marks.add(key):S.marks.delete(key);if(!patchSheet())render();pending++;const err=await setMark(sb,S.week,mid,k,val);pending--;
     if(err){toast('没保存成功，请再点一次');refreshSoon()}}
   else if(act==='copy'&&g)copyText(summary(g));
   else if(act==='copyAll')copyText(S.groups.filter(x=>(x.members||[]).length).map(summary).join('\n\n'));
@@ -466,6 +489,7 @@ function start(){
     .on('postgres_changes',{event:'*',schema:'public',table:'groups'},()=>{if(!S.editing)loadGroups()})
     .subscribe();
 }
+watchVersion(()=>pending>0||S.editing||typing());
 if(PIN&&load('adminOk')===PIN)start();else{$('#gate').hidden=false;setTimeout(()=>$('#pin').focus(),50)}
 </script>
 </body>

@@ -257,6 +257,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sb){loadGroups();loadWeek()}});
 
 render();
+watchVersion(()=>pending>0||S.saving||typing()||!!document.querySelector(".mform"));
 if(sb){
   loadGroups();loadWeek();
   sb.channel('leader-view')

@@ -94,3 +94,15 @@ function memberFormHTML(f,title,saveAct){
   </form>`;
 }
 function readForm(form){const d=new FormData(form);return {name:String(d.get('name')||'').trim(),phone:String(d.get('phone')||'').trim(),note:String(d.get('note')||'').trim()}}
+
+// 网站有新版本时自动刷新，避免组长一直用旧页面（每次上线都要同时改这里和 version.txt）
+const APP_VERSION='2026-11-13.3';
+function watchVersion(isBusy){
+  const check=async()=>{
+    try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+      const v=(await r.text()).trim();if(v&&v!==APP_VERSION&&!isBusy())location.reload()}catch(_){}
+  };
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+  setInterval(check,5*60*1000);
+}
+const typing=()=>{const a=document.activeElement;return !!a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')};
