@@ -78,6 +78,23 @@ table.heat td.c-name{font-size:.85rem;font-weight:500;padding-left:8px}
 .stat .v{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}
 .stat .v small{font-size:.8rem;font-weight:400;color:var(--muted)}
 tbody tr:hover td.c-name{background:var(--surface-2)}
+.who small.sub{display:block;font-size:.72rem;color:var(--muted);font-weight:400;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.nbadge{background:var(--danger);color:#fff;font-size:.72rem;font-weight:700;min-width:20px;height:20px;padding:0 6px;border-radius:999px;display:inline-grid;place-items:center;margin-left:6px}
+.nlist{list-style:none;margin:0;padding:0}
+.nlist li{display:flex;gap:12px;align-items:flex-start;padding:14px 18px;border-bottom:1px solid var(--line)}
+.nlist li:last-child{border-bottom:0}
+.nlist li.unread{background:color-mix(in srgb,var(--ok) 8%,var(--surface))}
+.nlist li.unread .nbody>div{font-weight:500}
+.nic{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--line);font-weight:700;color:var(--ok)}
+.nbody{flex:1;min-width:0}
+.nbody b{font-weight:700}
+.nbody small{display:block;color:var(--muted);font-size:.8rem;overflow-wrap:anywhere}
+.nbody small.when{font-size:.75rem}
+.nact{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.edit.wide{max-width:900px}
+.erow3{display:grid;grid-template-columns:28px minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.4fr) auto;gap:8px;align-items:center}
+.erow3 .n{color:var(--muted);font-size:.85rem;text-align:right;font-variant-numeric:tabular-nums}
+@media (max-width:640px){.erow3{grid-template-columns:24px 1fr auto;padding-bottom:8px;border-bottom:1px solid var(--line)}.erow3 .field:nth-of-type(2),.erow3 .field:nth-of-type(3){grid-column:2/4}}
 </style>
 </head>
 <body>
@@ -118,7 +135,8 @@ tbody tr:hover td.c-name{background:var(--surface-2)}
 const sb=makeClient();
 const thisWeek=weekStart(new Date());
 const S={groups:[],marks:new Set(),notes:{},week:thisWeek,tab:(location.hash||'').slice(1)||'stats',
-  status:sb?'loading':'noconfig',editing:false,draft:null,confirmDel:null,range:load('range')||8,hist:null,histErr:false};
+  status:sb?'loading':'noconfig',editing:false,draft:null,confirmDel:null,range:load('range')||8,hist:null,histErr:false,
+  acts:[],actsLoaded:false};
 let pending=0,refreshT=null,histT=null,token=0,htoken=0;
 
 /* ---------- gate ---------- */
@@ -154,7 +172,9 @@ function render(){
   const a=document.activeElement;let keep=null;
   if(a&&a.id&&a.tagName==='INPUT')keep={id:a.id,v:a.value,s:a.selectionStart,e:a.selectionEnd};
   const cur=isThisWeek(S.week);
-  $('#weekNav').hidden=S.tab==='stats';
+  $('#weekNav').hidden=S.tab==='stats'||S.tab==='notice';
+  const unread=S.acts.filter(x=>!x.read).length;
+  document.title=(unread?`(${unread}) `:'')+'点名管理';
   $('#weekLbl').innerHTML=`${rangeLabel(S.week)}<small>${cur?'本周':'往周'}</small>`;
   $('#thisWeekBtn').hidden=cur;
   renderTabs();
@@ -163,12 +183,14 @@ function render(){
   else if(S.status==='error')m.innerHTML=`<div class="notice warn">连不上资料库。请检查网络后重新整理页面。</div>`;
   else if(!S.groups.length)m.innerHTML=`<div class="sheet"><div class="empty"><strong>正在载入…</strong></div></div>`;
   else if(S.tab==='stats'){m.innerHTML=statsHTML();drawTrend()}
+  else if(S.tab==='notice')m.innerHTML=noticeHTML();
   else if(S.tab==='overview'||!group(S.tab))m.innerHTML=overviewHTML();
   else m.innerHTML=sheetHTML(group(S.tab));
   if(keep){const el=document.getElementById(keep.id);if(el){el.value=keep.v;el.focus();try{el.setSelectionRange(keep.s,keep.e)}catch(_){}}}
 }
 function renderTabs(){
   let h=`<button data-tab="stats" ${S.tab==='stats'?'aria-current="page"':''}>数据分析</button>
+    <button data-tab="notice" ${S.tab==='notice'?'aria-current="page"':''}>通知${(n=>n?`<span class="nbadge" aria-label="${n} 则未读">${n}</span>`:'')(S.acts.filter(x=>!x.read).length)}</button>
     <button data-tab="overview" ${S.tab==='overview'?'aria-current="page"':''}>本周总览</button><span class="sep"></span>`;
   for(const g of S.groups)h+=`<button class="${g.gender==='sister'?'sis':'bro'}" data-tab="${esc(g.id)}" ${S.tab===g.id?'aria-current="page"':''}><span class="dot"></span>${esc(g.name)}</button>`;
   $('#tabs').innerHTML=h;
@@ -291,7 +313,7 @@ function sheetHTML(g){
   if(S.editing)return `<section class="sheet">${head}${editHTML()}</section>`;
   if(!ms.length)return `<section class="sheet">${head}<div class="empty"><strong>这一组还没有名单</strong><button class="btn primary" data-act="edit">添加组员</button></div></section>`;
   const rows=ms.map((mm,i)=>{const n=countOf(mm.id);
-    return `<tr><td class="c-no">${i+1}</td><td class="c-name"><div class="who"><span class="av">${esc(initial(mm.name))}</span>${esc(mm.name)}</div></td>
+    return `<tr><td class="c-no">${i+1}</td><td class="c-name"><div class="who"><span class="av">${esc(initial(mm.name))}</span><span>${esc(mm.name)}${mm.phone||mm.note?`<small class="sub">${esc([mm.phone,mm.note].filter(Boolean).join(' · '))}</small>`:''}</span></div></td>
       ${ITEMS.map(it=>`<td><button class="chk" data-act="tog" data-m="${esc(mm.id)}" data-k="${it.k}" aria-pressed="${has(mm.id,it.k)}" aria-label="${esc(mm.name)} ${it.t}">${CHECK}</button></td>`).join('')}
       <td class="prog"><b>${n}/10</b><div class="bar"><i style="width:${n*10}%"></i></div></td>
       <td class="c-note"><input class="note" id="note-${esc(mm.id)}" data-m="${esc(mm.id)}" value="${esc(S.notes[mm.id]||'')}" placeholder="备注" maxlength="500"></td></tr>`}).join('');
@@ -303,13 +325,46 @@ function sheetHTML(g){
 }
 function editHTML(){
   const d=S.draft;
-  const rows=d.members.map((mm,i)=>`<div class="erow"><span class="n">${i+1}</span><input class="field" id="ed-${esc(mm.id)}" data-ed="${esc(mm.id)}" value="${esc(mm.name)}" placeholder="姓名">
+  const rows=d.members.map((mm,i)=>`<div class="erow3"><span class="n">${i+1}</span>
+    <input class="field" id="ed-${esc(mm.id)}" data-ed="${esc(mm.id)}" data-f="name" value="${esc(mm.name)}" placeholder="姓名" maxlength="40" aria-label="姓名">
+    <input class="field" id="edp-${esc(mm.id)}" data-ed="${esc(mm.id)}" data-f="phone" value="${esc(mm.phone||'')}" placeholder="电话（选填）" maxlength="30" inputmode="tel" aria-label="电话">
+    <input class="field" id="edn-${esc(mm.id)}" data-ed="${esc(mm.id)}" data-f="note" value="${esc(mm.note||'')}" placeholder="备注（选填）" maxlength="200" aria-label="备注">
     <button class="btn danger" data-act="del" data-m="${esc(mm.id)}">${S.confirmDel===mm.id?'确认删除':'删除'}</button></div>`).join('');
-  return `<div class="edit"><label for="ed-gname">组名</label><input class="field" id="ed-gname" value="${esc(d.name)}">
+  return `<div class="edit wide"><label for="ed-gname">组名</label><input class="field" id="ed-gname" value="${esc(d.name)}">
     <label>组员（按顺序显示）</label>${rows||'<div class="hint">还没有组员。</div>'}
     <div><button class="btn" data-act="add">＋ 添加组员</button></div>
     <div class="hint">删除组员不会删掉他过去的记录。</div>
     <div class="ebar"><button class="btn primary" data-act="save">保存名单</button><button class="btn" data-act="cancel">取消</button></div></div>`;
+}
+function actText(a){
+  const g=group(a.gid),gn=g?g.name:'（已删除的组）',d=a.detail||{},bf=d.before||{},af=d.after||{};
+  const who=a.by_role==='admin'?'管理员':`${gn}组长`;
+  if(a.kind==='member_added'){
+    const extra=[af.phone&&('电话 '+af.phone),af.note].filter(Boolean).join(' · ');
+    return {icon:'＋',title:`${who}加入了新的人：<b>${esc(a.member_name)}</b>`,sub:`${esc(gn)}${extra?' · '+esc(extra):''}`};
+  }
+  const lab={name:'姓名',phone:'电话',note:'备注'},ch=[];
+  for(const k of ['name','phone','note'])if((bf[k]||'')!==(af[k]||''))ch.push(`${lab[k]}：${esc(bf[k]||'（空）')} → ${esc(af[k]||'（空）')}`);
+  return {icon:'✎',title:`${who}修改了 <b>${esc(a.member_name)}</b> 的资料`,sub:ch.join('；')||esc(gn)};
+}
+function noticeHTML(){
+  const unread=S.acts.filter(x=>!x.read).length;
+  const head=`<div class="sheet-head"><div><h2>通知</h2><p>组长加入新的人、修改组员资料时会出现在这里（显示最近 100 则）</p></div>
+    <div class="actions"><button class="btn" data-act="readAll" ${unread?'':'disabled'}>全部标为已读</button></div></div>`;
+  if(!S.actsLoaded)return `<section class="sheet">${head}<div class="empty"><strong>正在载入…</strong></div></section>`;
+  if(!S.acts.length)return `<section class="sheet">${head}<div class="empty"><strong>还没有通知</strong>组长加入新的人或修改资料后，会在这里看到。</div></section>`;
+  return `<section class="sheet">${head}<ul class="nlist">${S.acts.map(a=>{const t=actText(a);
+    return `<li class="${a.read?'':'unread'}"><span class="nic">${t.icon}</span><div class="nbody"><div>${t.title}</div><small>${t.sub}</small><small class="when">${timeAgo(a.created_at)}</small></div>
+      <div class="nact">${group(a.gid)?`<button class="btn" data-act="openGroup" data-g="${esc(a.gid)}" data-id="${a.id}">查看</button>`:''}${a.read?'':`<button class="btn" data-act="readOne" data-id="${a.id}">已读</button>`}</div></li>`}).join('')}</ul></section>`;
+}
+async function loadActs(){
+  const {data,error}=await sb.from('activity').select('*').order('created_at',{ascending:false}).limit(100);
+  if(error)return;S.acts=data||[];S.actsLoaded=true;render();
+}
+async function markRead(ids){
+  if(!ids.length)return;S.acts.forEach(a=>{if(ids.includes(a.id))a.read=true});render();
+  const {error}=await sb.from('activity').update({read:true}).in('id',ids);
+  if(error){toast('没标记成功，请再试一次');loadActs()}
 }
 function summary(g){
   const lines=[`【${g.name}】${rangeLabel(S.week)}`];
@@ -371,8 +426,11 @@ document.addEventListener('click',async e=>{
   else if(act==='add'){const id=newId();S.draft.members.push({id,name:''});render();const el=document.getElementById('ed-'+id);if(el)el.focus()}
   else if(act==='del'){const id=b.dataset.m;if(S.confirmDel===id){S.draft.members=S.draft.members.filter(m=>m.id!==id);S.confirmDel=null}else S.confirmDel=id;render()}
   else if(act==='cancel'){S.editing=false;S.draft=null;S.confirmDel=null;render()}
+  else if(act==='readOne')markRead([+b.dataset.id]);
+  else if(act==='readAll')markRead(S.acts.filter(a=>!a.read).map(a=>a.id));
+  else if(act==='openGroup'){const a=S.acts.find(x=>x.id===+b.dataset.id);if(a&&!a.read)markRead([a.id]);setTab(b.dataset.g)}
   else if(act==='save'&&g){
-    const members=S.draft.members.map(m=>({id:m.id,name:m.name.trim()})).filter(m=>m.name),name=S.draft.name.trim()||g.name;
+    const members=S.draft.members.map(m=>({...m,name:(m.name||'').trim(),phone:(m.phone||'').trim(),note:(m.note||'').trim()})).filter(m=>m.name),name=S.draft.name.trim()||g.name;
     const {error}=await sb.from('groups').update({name,members}).eq('id',g.id);
     if(error){toast('名单没保存成功，请再试一次');return}
     g.name=name;g.members=members;S.editing=false;S.draft=null;S.confirmDel=null;render();toast('名单已保存');
@@ -380,7 +438,7 @@ document.addEventListener('click',async e=>{
 });
 function newId(){return 'm'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 document.addEventListener('input',e=>{if(!S.draft)return;if(e.target.id==='ed-gname')S.draft.name=e.target.value;
-  const id=e.target.dataset&&e.target.dataset.ed;if(id){const m=S.draft.members.find(x=>x.id===id);if(m)m.name=e.target.value}});
+  const id=e.target.dataset&&e.target.dataset.ed;if(id){const m=S.draft.members.find(x=>x.id===id);if(m)m[e.target.dataset.f||'name']=e.target.value}});
 document.addEventListener('change',async e=>{if(!e.target.classList.contains('note'))return;const mid=e.target.dataset.m,text=e.target.value.trim();
   if((S.notes[mid]||'')===text)return;S.notes[mid]=text;pending++;const err=await setNote(sb,S.week,mid,text);pending--;toast(err?'备注没保存成功':'备注已保存')});
 document.addEventListener('keydown',e=>{
@@ -398,8 +456,11 @@ function start(){
   if(started)return;started=true;
   $('#gate').hidden=true;$('#app').hidden=false;render();
   if(!sb)return;
-  loadGroups();loadWeek();loadHist();
+  loadGroups();loadWeek();loadHist();loadActs();
   sb.channel('admin-view')
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'activity'},p=>{
+      const a=p.new||{};if(!a.read)toast(a.kind==='member_added'?`新通知：加入了 ${a.member_name}`:`新通知：${a.member_name} 的资料有修改`);loadActs()})
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'activity'},()=>loadActs())
     .on('postgres_changes',{event:'*',schema:'public',table:'marks'},refreshSoon)
     .on('postgres_changes',{event:'*',schema:'public',table:'notes'},refreshSoon)
     .on('postgres_changes',{event:'*',schema:'public',table:'groups'},()=>{if(!S.editing)loadGroups()})

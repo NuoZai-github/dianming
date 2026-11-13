@@ -89,3 +89,74 @@ insert into public.groups (id, name, gender, sort, members) values
   {"id":"s2m04","name":"可芯"},{"id":"s2m05","name":"以埴"},{"id":"s2m06","name":"惠清"},
   {"id":"s2m07","name":"佳美"}]')
 on conflict (id) do nothing;
+
+-- 5. 通知 + 组长加入 / 修改组员（2026-11 新增） ----------------------------
+create table if not exists public.activity (
+  id          bigint generated always as identity primary key,
+  kind        text not null check (kind in ('member_added','member_updated')),
+  gid         text not null,
+  member_id   text not null,
+  member_name text not null,
+  detail      jsonb not null default '{}'::jsonb,
+  by_role     text not null default 'leader' check (by_role in ('leader','admin')),
+  created_at  timestamptz not null default now(),
+  read        boolean not null default false
+);
+create index if not exists activity_created_idx on public.activity (created_at desc);
+grant select on public.activity to anon, authenticated;
+grant update (read) on public.activity to anon, authenticated;
+alter table public.activity enable row level security;
+drop policy if exists "activity read" on public.activity;
+drop policy if exists "activity mark read" on public.activity;
+create policy "activity read" on public.activity for select to anon, authenticated using (true);
+create policy "activity mark read" on public.activity for update to anon, authenticated using (true) with check (true);
+do $$ begin
+  begin alter publication supabase_realtime add table public.activity; exception when duplicate_object then null; end;
+end $$;
+
+create or replace function public.add_member(p_gid text, p_name text, p_phone text default '', p_note text default '', p_by text default 'leader')
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_id text := 'm' || substr(md5(random()::text || clock_timestamp()::text), 1, 10); v_m jsonb;
+begin
+  p_name := btrim(coalesce(p_name, ''));
+  if p_name = '' or char_length(p_name) > 40 then raise exception '姓名不能空白，也不能超过 40 个字'; end if;
+  if p_by not in ('leader','admin') then p_by := 'leader'; end if;
+  perform 1 from groups where id = p_gid for update;
+  if not found then raise exception '找不到这个组'; end if;
+  v_m := jsonb_build_object('id', v_id, 'name', p_name,
+           'phone', left(btrim(coalesce(p_phone, '')), 30),
+           'note',  left(btrim(coalesce(p_note, '')), 200),
+           'added_at', now());
+  update groups set members = members || jsonb_build_array(v_m) where id = p_gid;
+  insert into activity (kind, gid, member_id, member_name, detail, by_role, read)
+    values ('member_added', p_gid, v_id, p_name, jsonb_build_object('after', v_m), p_by, p_by = 'admin');
+  return v_m;
+end $$;
+
+create or replace function public.update_member(p_gid text, p_mid text, p_name text, p_phone text default '', p_note text default '', p_by text default 'leader')
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_idx int; v_old jsonb; v_new jsonb;
+begin
+  p_name := btrim(coalesce(p_name, ''));
+  if p_name = '' or char_length(p_name) > 40 then raise exception '姓名不能空白，也不能超过 40 个字'; end if;
+  if p_by not in ('leader','admin') then p_by := 'leader'; end if;
+  perform 1 from groups where id = p_gid for update;
+  if not found then raise exception '找不到这个组'; end if;
+  select (t.ord - 1)::int, t.elem into v_idx, v_old
+    from groups g, jsonb_array_elements(g.members) with ordinality as t(elem, ord)
+   where g.id = p_gid and t.elem->>'id' = p_mid;
+  if v_idx is null then raise exception '找不到这位组员，可能已经被删除'; end if;
+  v_new := v_old || jsonb_build_object('name', p_name,
+           'phone', left(btrim(coalesce(p_phone, '')), 30),
+           'note',  left(btrim(coalesce(p_note, '')), 200));
+  if v_new = v_old then return v_new; end if;
+  update groups set members = jsonb_set(members, array[v_idx::text], v_new) where id = p_gid;
+  insert into activity (kind, gid, member_id, member_name, detail, by_role, read)
+    values ('member_updated', p_gid, p_mid, p_name, jsonb_build_object('before', v_old, 'after', v_new), p_by, p_by = 'admin');
+  return v_new;
+end $$;
+
+revoke all on function public.add_member(text,text,text,text,text) from public;
+revoke all on function public.update_member(text,text,text,text,text,text) from public;
+grant execute on function public.add_member(text,text,text,text,text) to anon, authenticated;
+grant execute on function public.update_member(text,text,text,text,text,text) to anon, authenticated;

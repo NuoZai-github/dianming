@@ -64,3 +64,33 @@ async function loadWeekData(sb,week){
   const notes={};n.data.forEach(r=>notes[r.member_id]=r.text);
   return {marks:new Set(m.map(r=>r.member_id+'|'+r.item)),notes};
 }
+
+// 组员资料：新增 / 修改（资料库里会同时留下通知给管理员）
+async function addMember(sb,gid,f,by){
+  const {data,error}=await sb.rpc('add_member',{p_gid:gid,p_name:f.name,p_phone:f.phone||'',p_note:f.note||'',p_by:by||'leader'});
+  return {data,error};
+}
+async function updateMember(sb,gid,mid,f,by){
+  const {data,error}=await sb.rpc('update_member',{p_gid:gid,p_mid:mid,p_name:f.name,p_phone:f.phone||'',p_note:f.note||'',p_by:by||'leader'});
+  return {data,error};
+}
+function errText(e){const m=e&&e.message||'';return /[\u4e00-\u9fff]/.test(m)?m:'没保存成功，请检查网络后再试一次'}
+function timeAgo(iso){
+  const s=(Date.now()-new Date(iso).getTime())/1000;
+  if(s<60)return '刚刚';if(s<3600)return Math.floor(s/60)+' 分钟前';if(s<86400)return Math.floor(s/3600)+' 小时前';
+  if(s<86400*7)return Math.floor(s/86400)+' 天前';const d=new Date(iso);return `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+}
+// 组员资料表单（组长页、管理员页共用）
+function memberFormHTML(f,title,saveAct){
+  return `<form class="mform" data-form="${saveAct}">
+    <h3>${title}</h3>
+    <label for="mf-name">姓名 <span class="req">*</span></label>
+    <input class="field" id="mf-name" name="name" maxlength="40" required value="${esc(f.name||'')}" placeholder="例如：王小明">
+    <label for="mf-phone">电话</label>
+    <input class="field" id="mf-phone" name="phone" maxlength="30" inputmode="tel" value="${esc(f.phone||'')}" placeholder="选填">
+    <label for="mf-note">备注</label>
+    <input class="field" id="mf-note" name="note" maxlength="200" value="${esc(f.note||'')}" placeholder="选填，例如：新朋友、大学生">
+    <div class="ebar"><button class="btn primary" type="submit">保存</button><button class="btn" type="button" data-act="formCancel">取消</button></div>
+  </form>`;
+}
+function readForm(form){const d=new FormData(form);return {name:String(d.get('name')||'').trim(),phone:String(d.get('phone')||'').trim(),note:String(d.get('note')||'').trim()}}

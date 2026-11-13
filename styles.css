@@ -109,3 +109,16 @@ footer a{color:var(--muted)}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:.88rem;z-index:20;max-width:calc(100% - 32px)}
 @media (max-width:560px){.brand h1{font-size:1.45rem}.sheet-head{padding:14px}.week .lbl{min-width:9em}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* 组员资料表单 & 组员列表 */
+.mform{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.mform h3{margin:0 0 4px;font-family:var(--f-display);font-size:1.15rem}
+.mform label{font-size:.82rem;color:var(--muted)}
+.mform .req{color:var(--danger)}
+.mform .field{font-size:1rem}
+.mlist{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.mlist li{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.mlist .info{flex:1;min-width:0}
+.mlist .info b{font-weight:500;display:block}
+.mlist .info small{display:block;color:var(--muted);font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.newtag{font-size:.7rem;padding:1px 6px;border-radius:999px;background:var(--ok);color:var(--ok-ink);margin-left:6px;vertical-align:2px}

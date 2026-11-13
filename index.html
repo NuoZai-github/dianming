@@ -28,7 +28,7 @@
 .wk .lbl{text-align:center;font-weight:500;font-variant-numeric:tabular-nums}
 .wk .lbl small{display:block;font-size:.75rem;color:var(--muted);font-weight:400}
 
-.modes{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
 .modes button{border:0;background:transparent;padding:10px;font-size:.92rem;font-weight:500}
 .modes button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 
@@ -83,7 +83,7 @@
 const sb=makeClient();
 const thisWeek=weekStart(new Date());
 const S={groups:[],marks:new Set(),notes:{},week:thisWeek,gid:load('myGroup'),mode:load('mode')||'item',item:load('item')||ITEMS[0].k,
-  status:sb?'loading':'noconfig'};
+  status:sb?'loading':'noconfig',form:null,saving:false};
 let pending=0,refreshT=null,token=0;
 
 const group=id=>S.groups.find(g=>g.id===id);
@@ -95,8 +95,10 @@ function render(){
   const a=document.activeElement;let keep=null;
   if(a&&a.id&&a.tagName==='INPUT')keep={id:a.id,v:a.value,s:a.selectionStart,e:a.selectionEnd};
   const g=group(S.gid);
+  const draft=[...document.querySelectorAll('.mform input')].map(i=>[i.id,i.value]); // 别人更新资料时，不要洗掉正在填的表单
   $('#wrap').classList.toggle('narrow',!(g&&S.mode==='table'));
   $('#main').innerHTML=mainHTML(g);
+  draft.forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=v});
   if(keep){const el=document.getElementById(keep.id);if(el){el.value=keep.v;el.focus();try{el.setSelectionRange(keep.s,keep.e)}catch(_){}}}
 }
 function mainHTML(g){
@@ -108,17 +110,42 @@ function mainHTML(g){
   const cur=isThisWeek(S.week),ms=g.members||[];
   let h=`<div class="ghead"><h2>${esc(g.name)}</h2><span class="tag ${g.gender==='sister'?'sis':'bro'}">${ms.length} 人</span><button class="btn swap" data-act="swap">换组</button></div>
     <div class="wk"><button data-act="prev" aria-label="上一周">‹</button><div class="lbl">${rangeLabel(S.week)}<small>${cur?'这一周':'补点往周'}</small></div><button data-act="next" aria-label="下一周" ${cur?'disabled':''}>›</button></div>`;
-  if(!ms.length)return h+`<div class="notice">这一组还没有名单，请联络管理员到管理页加入组员。</div>`;
-  h+=`<div class="modes" role="group" aria-label="点名方式"><button data-act="mode" data-m="item" aria-pressed="${S.mode==='item'}">按项目点名</button><button data-act="mode" data-m="table" aria-pressed="${S.mode==='table'}">总表</button></div>`;
-  return h+(S.mode==='table'?tableHTML(g):itemHTML(g));
+  const mode=ms.length?S.mode:'people';
+  h+=`<div class="modes" role="group" aria-label="点名方式">
+    <button data-act="mode" data-m="item" aria-pressed="${mode==='item'}">按项目点名</button>
+    <button data-act="mode" data-m="table" aria-pressed="${mode==='table'}">总表</button>
+    <button data-act="mode" data-m="people" aria-pressed="${mode==='people'}">组员</button></div>`;
+  return h+(mode==='people'?peopleHTML(g):mode==='table'?tableHTML(g):itemHTML(g));
+}
+function peopleHTML(g){
+  const ms=g.members||[];
+  if(S.form){
+    const m=S.form.mid?ms.find(x=>x.id===S.form.mid):null;
+    if(S.form.mid&&!m){S.form=null}
+    else return memberFormHTML(m||{},m?`修改资料：${esc(m.name)}`:`加入新的人到${esc(g.name)}`,m?'edit':'add');
+  }
+  const recent=Date.now()-14*86400e3;
+  return `<section class="panel"><div class="panel-head"><h3>组员资料</h3><span class="meta">${ms.length} 人</span></div>
+    <button class="btn primary big" data-act="addPerson">＋ 加入新的人</button>
+    ${ms.length?`<ul class="mlist">${ms.map(m=>`<li><span class="av">${esc(initial(m.name))}</span>
+      <div class="info"><b>${esc(m.name)}${m.added_at&&new Date(m.added_at).getTime()>recent?'<span class="newtag">新</span>':''}</b>
+      ${m.phone?`<small>☎ ${esc(m.phone)}</small>`:''}${m.note?`<small>${esc(m.note)}</small>`:''}</div>
+      <button class="btn" data-act="editPerson" data-m="${esc(m.id)}">修改</button></li>`).join('')}</ul>`
+      :`<p class="hint">这一组还没有组员，按上面的按钮加入。</p>`}
+    <p class="hint">加入或修改后，管理员会收到通知。要删除组员请联络管理员。</p>
+  </section>`;
 }
 function itemHTML(g){
   const ms=g.members||[],it=itemOf(S.item),n=ms.filter(m=>has(m.id,it.k)).length,idx=ITEMS.indexOf(it);
   const chips=`<div class="items" id="items">${ITEMS.map(x=>{const c=ms.filter(m=>has(m.id,x.k)).length;
     return `<button class="ibtn" data-act="item" data-k="${x.k}" aria-pressed="${x.k===it.k}"><b>${x.t}</b><span>${c}/${ms.length}</span></button>`}).join('')}</div>`;
+  return chips+panelHTML(g);
+}
+function panelHTML(g){
+  const ms=g.members||[],it=itemOf(S.item),n=ms.filter(m=>has(m.id,it.k)).length,idx=ITEMS.indexOf(it);
   const people=`<div class="people">${ms.map(m=>`<button class="pbtn" data-act="tog" data-m="${esc(m.id)}" aria-pressed="${has(m.id,it.k)}"><span class="nm">${esc(m.name)}</span><span class="ic">${CHECK}</span></button>`).join('')}</div>`;
   const next=idx<ITEMS.length-1?ITEMS[idx+1]:null;
-  return chips+`<section class="panel"><div class="panel-head"><h3>${it.t}</h3><span class="meta">有做到 <b>${n}</b> / ${ms.length} 人</span></div>
+  return `<section class="panel" id="panel" data-k="${it.k}"><div class="panel-head"><h3>${it.t}</h3><span class="meta">有做到 <b data-n>${n}</b> / ${ms.length} 人</span></div>
     <p class="hint" style="margin:-8px 0 0">点名字就勾上，再点一次取消。</p>
     ${people}
     <div class="bulk"><button class="btn" data-act="all">全部勾选</button><button class="btn" data-act="none" ${n?'':'disabled'}>全部取消</button></div>
@@ -130,11 +157,11 @@ function tableHTML(g){
   const rows=ms.map((mm,i)=>{const n=countOf(mm.id);
     return `<tr><td class="c-no">${i+1}</td><td class="c-name"><div class="who"><span class="av">${esc(initial(mm.name))}</span>${esc(mm.name)}</div></td>
       ${ITEMS.map(it=>`<td><button class="chk" data-act="tog" data-m="${esc(mm.id)}" data-k="${it.k}" aria-pressed="${has(mm.id,it.k)}" aria-label="${esc(mm.name)} ${it.t}">${CHECK}</button></td>`).join('')}
-      <td class="prog"><b>${n}/10</b><div class="bar"><i style="width:${n*10}%"></i></div></td>
+      <td class="prog" data-prog="${esc(mm.id)}"><b>${n}/10</b><div class="bar"><i style="width:${n*10}%"></i></div></td>
       <td class="c-note"><input class="note" id="note-${esc(mm.id)}" data-m="${esc(mm.id)}" value="${esc(S.notes[mm.id]||'')}" placeholder="备注" maxlength="500"></td></tr>`}).join('');
-  const foot=ITEMS.map(it=>`<td>${ms.filter(mm=>has(mm.id,it.k)).length}</td>`).join('');
+  const foot=ITEMS.map(it=>`<td data-foot="${it.k}">${ms.filter(mm=>has(mm.id,it.k)).length}</td>`).join('');
   return `<section class="sheet ${gcls}-g"><div class="sheet-head"><h2 style="font-size:1.1rem">本组总表</h2><div class="actions"><button class="btn" data-act="copy">复制本组统计</button></div></div>
-    <div class="scroll"><table><thead><tr><th class="c-no">序</th><th class="c-name">姓名</th>${ITEMS.map(i=>`<th class="item">${i.t}</th>`).join('')}<th>进度</th><th class="c-note">备注</th></tr></thead>
+    <div class="scroll"><table id="tbl"><thead><tr><th class="c-no">序</th><th class="c-name">姓名</th>${ITEMS.map(i=>`<th class="item">${i.t}</th>`).join('')}<th>进度</th><th class="c-note">备注</th></tr></thead>
     <tbody>${rows}</tbody><tfoot><tr><td></td><td class="c-name">合计</td>${foot}<td></td><td></td></tr></tfoot></table></div></section>`;
 }
 function summary(g){
@@ -151,8 +178,31 @@ async function loadGroups(){
 }
 async function loadWeek(){
   const t=++token;
-  try{const d=await loadWeekData(sb,S.week);if(t!==token)return;S.marks=d.marks;S.notes=d.notes;render()}
+  try{const d=await loadWeekData(sb,S.week);if(t!==token)return;S.marks=d.marks;S.notes=d.notes;update()}
   catch(_){toast('记录载入失败，请重新整理页面')}
+}
+// 只更新有变化的地方，不重画整个画面（避免闪一下、横向位置跑掉）
+function update(){
+  const g=group(S.gid),ms=g&&g.members||[];
+  if(!g||!ms.length)return render();
+  const items=$('#items'),panel=$('#panel'),table=$('#tbl');
+  if(S.mode==='item'&&items&&panel){
+    items.querySelectorAll('.ibtn').forEach(b=>{const k=b.dataset.k;b.setAttribute('aria-pressed',String(k===S.item));
+      b.querySelector('span').textContent=ms.filter(m=>has(m.id,k)).length+'/'+ms.length});
+    if(panel.dataset.k===S.item){
+      panel.querySelectorAll('.pbtn').forEach(b=>b.setAttribute('aria-pressed',String(has(b.dataset.m,S.item))));
+      const n=ms.filter(m=>has(m.id,S.item)).length;panel.querySelector('[data-n]').textContent=n;panel.querySelector('[data-act="none"]').disabled=!n;
+    }else panel.outerHTML=panelHTML(g);
+    return;
+  }
+  if(S.mode==='table'&&table){
+    table.querySelectorAll('.chk').forEach(b=>b.setAttribute('aria-pressed',String(has(b.dataset.m,b.dataset.k))));
+    table.querySelectorAll('[data-prog]').forEach(td=>{const n=countOf(td.dataset.prog);td.querySelector('b').textContent=n+'/10';td.querySelector('i').style.width=n*10+'%'});
+    table.querySelectorAll('[data-foot]').forEach(td=>td.textContent=ms.filter(m=>has(m.id,td.dataset.foot)).length);
+    table.querySelectorAll('input.note').forEach(i=>{if(i!==document.activeElement)i.value=S.notes[i.dataset.m]||''});
+    return;
+  }
+  render();
 }
 function refreshSoon(){clearTimeout(refreshT);refreshT=setTimeout(()=>{if(pending>0)refreshSoon();else loadWeek()},300)}
 function goWeek(d){S.week=d;S.marks=new Set();S.notes={};render();loadWeek()}
@@ -172,11 +222,30 @@ document.addEventListener('click',async e=>{
   else if(act==='prev')goWeek(addWeeks(S.week,-1));
   else if(act==='next')goWeek(addWeeks(S.week,1));
   else if(act==='mode'){S.mode=b.dataset.m;store('mode',S.mode);render()}
-  else if(act==='item'){S.item=b.dataset.k;store('item',S.item);render();scrollChip();if(b.closest('.nextbar'))window.scrollTo({top:0,behavior:'smooth'})}
-  else if(act==='tog'){const k=b.dataset.k||S.item,mid=b.dataset.m;const p=write(mid,k,!has(mid,k));render();await p}
-  else if(act==='all'&&g){const ps=(g.members||[]).map(m=>write(m.id,S.item,true));render();await Promise.all(ps)}
-  else if(act==='none'&&g){const ps=(g.members||[]).map(m=>write(m.id,S.item,false));render();await Promise.all(ps)}
+  else if(act==='item'){const fromNext=!!b.closest('.nextbar');S.item=b.dataset.k;store('item',S.item);update();scrollChip();
+    if(fromNext){const it=$('#items');if(it&&it.getBoundingClientRect().top<0)it.scrollIntoView({block:'start',behavior:'smooth'})}}
+  else if(act==='tog'){const k=b.dataset.k||S.item,mid=b.dataset.m;const p=write(mid,k,!has(mid,k));update();await p}
+  else if(act==='all'&&g){const ps=(g.members||[]).map(m=>write(m.id,S.item,true));update();await Promise.all(ps)}
+  else if(act==='none'&&g){const ps=(g.members||[]).map(m=>write(m.id,S.item,false));update();await Promise.all(ps)}
   else if(act==='copy'&&g)copyText(summary(g));
+  else if(act==='addPerson'){S.form={};render();focusForm()}
+  else if(act==='editPerson'){S.form={mid:b.dataset.m};render();focusForm()}
+  else if(act==='formCancel'){S.form=null;render()}
+});
+function focusForm(){const el=$('#mf-name');if(el){el.focus();el.scrollIntoView({block:'center'})}}
+document.addEventListener('submit',async e=>{
+  const form=e.target.closest('form[data-form]');if(!form)return;e.preventDefault();
+  if(S.saving)return;const g=group(S.gid);if(!g)return;
+  const f=readForm(form);if(!f.name){toast('请填写姓名');$('#mf-name').focus();return}
+  const isEdit=form.dataset.form==='edit';
+  if(!isEdit&&(g.members||[]).some(m=>m.name===f.name)){
+    if(!form.dataset.dupOk){form.dataset.dupOk='1';toast(`这一组已经有「${f.name}」，确定要再加一位同名的，请再按一次保存`);return}
+  }
+  S.saving=true;form.querySelector('[type=submit]').disabled=true;
+  const {error}=isEdit?await updateMember(sb,g.id,S.form.mid,f):await addMember(sb,g.id,f);
+  S.saving=false;
+  if(error){toast(errText(error));form.querySelector('[type=submit]').disabled=false;return}
+  S.form=null;toast(isEdit?'资料已更新':`已加入 ${f.name}`);await loadGroups();
 });
 document.addEventListener('change',async e=>{
   if(!e.target.classList.contains('note'))return;
