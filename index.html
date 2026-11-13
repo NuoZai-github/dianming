@@ -11,60 +11,66 @@
 <link rel="stylesheet" href="styles.css">
 <style>
 .step-title{margin:0 0 10px;font-size:.95rem;font-weight:500;color:var(--muted)}
-.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
-.gbtn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 14px;text-align:left;display:flex;align-items:center;gap:9px;font-weight:500}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.gbtn{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:16px;text-align:left;display:flex;align-items:center;gap:10px;font-weight:500;font-size:1.02rem}
+.gbtn:hover{border-color:var(--muted)}
 .gbtn .dot{width:10px;height:10px;border-radius:50%}
 .gbtn.bro .dot{background:var(--bro)} .gbtn.sis .dot{background:var(--sis)}
-.gbtn[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
-.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-.nbtn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px;display:flex;align-items:center;gap:10px;text-align:left;min-height:58px}
-.nbtn:hover{border-color:var(--muted)}
-.nbtn .nm{font-weight:500;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.badge{font-size:.75rem;padding:2px 8px;border-radius:999px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.badge.done{background:var(--ok);color:var(--ok-ink);font-weight:500}
-.badge.todo{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.gbtn small{margin-left:auto;color:var(--muted);font-weight:400;font-size:.8rem}
 
-.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:16px}
-.card-head{display:flex;align-items:center;gap:12px}
-.card-head .av{width:46px;height:46px;font-size:1.15rem}
-.card-head h2{margin:0;font-family:var(--f-display);font-size:1.4rem;line-height:1.2}
-.card-head p{margin:0;color:var(--muted);font-size:.85rem}
-.card-head .swap{margin-left:auto}
-.wk{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:6px}
-.wk button{border:0;background:transparent;width:38px;height:38px;border-radius:9px;font-size:1.2rem}
-.wk button:hover:not(:disabled){background:var(--surface)}
+.ghead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ghead h2{margin:0;font-family:var(--f-display);font-size:1.4rem}
+.ghead .swap{margin-left:auto}
+.wk{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px}
+.wk button{border:0;background:transparent;width:40px;height:40px;border-radius:9px;font-size:1.2rem}
+.wk button:hover:not(:disabled){background:var(--surface-2)}
 .wk button:disabled{opacity:.3;cursor:default}
 .wk .lbl{text-align:center;font-weight:500;font-variant-numeric:tabular-nums}
 .wk .lbl small{display:block;font-size:.75rem;color:var(--muted);font-weight:400}
-.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-@media (min-width:560px){.tiles{grid-template-columns:repeat(5,1fr)}}
-.tile{border:2px solid var(--line);background:var(--surface);border-radius:14px;min-height:68px;padding:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:1rem;font-weight:500;text-align:left;transition:background .12s,border-color .12s,transform .08s}
-.tile:active{transform:scale(.97)}
-.tile .ic{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center}
-.tile .ic svg{width:15px;height:15px;opacity:0}
-.tile[aria-pressed="true"]{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--surface))}
-.tile[aria-pressed="true"] .ic{background:var(--ok);border-color:var(--ok)}
-.tile[aria-pressed="true"] .ic svg{opacity:1}
-.sum{display:flex;align-items:center;gap:12px}
-.sum b{font-size:1.5rem;color:var(--ok);font-variant-numeric:tabular-nums}
-.sum .bar{flex:1;height:8px;margin:0}
-.card .field{font-size:.95rem}
-.done-row{display:flex;gap:10px;flex-wrap:wrap}
-.done-row .btn.primary{flex:1}
-.saved{font-size:.8rem;color:var(--muted);text-align:center;margin-top:-8px}
+
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.modes button{border:0;background:transparent;padding:10px;font-size:.92rem;font-weight:500}
+.modes button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+
+.items{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scroll-snap-type:x proximity}
+.ibtn{flex:none;scroll-snap-align:start;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:84px}
+.ibtn b{font-size:.95rem;font-weight:500;white-space:nowrap}
+.ibtn span{font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.ibtn[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:var(--ok-ink)}
+.ibtn[aria-pressed="true"] span{color:var(--ok-ink);opacity:.85}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.panel-head h3{margin:0;font-size:1.25rem;font-family:var(--f-display)}
+.panel-head .meta b{color:var(--ok);font-size:1.05rem}
+.people{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media (min-width:560px){.people{grid-template-columns:repeat(3,1fr)}}
+.pbtn{border:2px solid var(--line);background:var(--surface);border-radius:14px;min-height:64px;padding:10px 12px;display:flex;align-items:center;gap:10px;text-align:left;font-size:1.05rem;font-weight:500;transition:background .12s,border-color .12s,transform .08s}
+.pbtn:active{transform:scale(.97)}
+.pbtn .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pbtn .ic{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center}
+.pbtn .ic svg{width:15px;height:15px;opacity:0}
+.pbtn[aria-pressed="true"]{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--surface))}
+.pbtn[aria-pressed="true"] .ic{background:var(--ok);border-color:var(--ok)}
+.pbtn[aria-pressed="true"] .ic svg{opacity:1}
+.bulk{display:flex;gap:8px;flex-wrap:wrap}
+.nextbar{display:flex;gap:10px}
+.nextbar .btn{flex:1}
+.sheet tbody tr:hover td{background:var(--surface-2)}
+.sheet tbody tr:hover td.c-name{background:var(--surface-2)}
 </style>
 </head>
 <body>
-<div class="wrap narrow">
+<div class="wrap narrow" id="wrap">
   <header class="top">
     <div class="brand">
       <h1>生活操练点名</h1>
-      <p>一周点一次 · 点你的名字，勾你做到的</p>
+      <p>组长每周点一次 · 一勾就自动保存</p>
     </div>
   </header>
   <main id="main"></main>
   <footer>
-    <div>每次一勾就自动保存。周日至周六算一周。</div>
+    <div>周日至周六算一周。</div>
     <div><a href="admin.html">管理员</a></div>
   </footer>
 </div>
@@ -76,66 +82,72 @@
 <script>
 const sb=makeClient();
 const thisWeek=sundayOf(new Date());
-const S={groups:[],marks:new Set(),notes:{},week:thisWeek,gid:null,mid:null,view:'pick',status:sb?'loading':'noconfig'};
-const me=load('me');
-if(me&&me.gid&&me.mid){S.gid=me.gid;S.mid=me.mid;S.view='card'}
+const S={groups:[],marks:new Set(),notes:{},week:thisWeek,gid:load('myGroup'),mode:load('mode')||'item',item:load('item')||ITEMS[0].k,
+  status:sb?'loading':'noconfig'};
 let pending=0,refreshT=null,token=0;
 
 const group=id=>S.groups.find(g=>g.id===id);
-const member=(g,mid)=>g&&(g.members||[]).find(m=>m.id===mid);
 const has=(mid,k)=>S.marks.has(mid+'|'+k);
 const countOf=mid=>ITEMS.filter(i=>has(mid,i.k)).length;
+const itemOf=k=>ITEMS.find(i=>i.k===k)||ITEMS[0];
 
 function render(){
   const a=document.activeElement;let keep=null;
   if(a&&a.id&&a.tagName==='INPUT')keep={id:a.id,v:a.value,s:a.selectionStart,e:a.selectionEnd};
-  $('#main').innerHTML=mainHTML();
+  const g=group(S.gid);
+  $('#wrap').classList.toggle('narrow',!(g&&S.mode==='table'));
+  $('#main').innerHTML=mainHTML(g);
   if(keep){const el=document.getElementById(keep.id);if(el){el.value=keep.v;el.focus();try{el.setSelectionRange(keep.s,keep.e)}catch(_){}}}
 }
-function mainHTML(){
+function mainHTML(g){
   if(S.status==='noconfig')return `<div class="notice warn">网站还没设置资料库，请联络管理员。</div>`;
   if(S.status==='error')return `<div class="notice warn">连不上资料库。请检查网络后重新整理页面。</div>`;
   if(!S.groups.length)return `<div class="sheet"><div class="empty"><strong>正在载入名单…</strong></div></div>`;
-  const g=group(S.gid),m=member(g,S.mid);
-  if(S.view==='card'&&m)return cardHTML(g,m);
-  return pickHTML(g);
+  if(!g)return `<section><p class="step-title">你是哪一组的组长？（只要选一次，之后会记住）</p><div class="groups">`+
+    S.groups.map(x=>`<button class="gbtn ${x.gender==='sister'?'sis':'bro'}" data-act="group" data-g="${esc(x.id)}"><span class="dot"></span>${esc(x.name)}<small>${(x.members||[]).length} 人</small></button>`).join('')+`</div></section>`;
+  const cur=isThisWeek(S.week),ms=g.members||[];
+  let h=`<div class="ghead"><h2>${esc(g.name)}</h2><span class="tag ${g.gender==='sister'?'sis':'bro'}">${ms.length} 人</span><button class="btn swap" data-act="swap">换组</button></div>
+    <div class="wk"><button data-act="prev" aria-label="上一周">‹</button><div class="lbl">${rangeLabel(S.week)}<small>${cur?'这一周':'补点往周'}</small></div><button data-act="next" aria-label="下一周" ${cur?'disabled':''}>›</button></div>`;
+  if(!ms.length)return h+`<div class="notice">这一组还没有名单，请联络管理员到管理页加入组员。</div>`;
+  h+=`<div class="modes" role="group" aria-label="点名方式"><button data-act="mode" data-m="item" aria-pressed="${S.mode==='item'}">按项目点名</button><button data-act="mode" data-m="table" aria-pressed="${S.mode==='table'}">总表</button></div>`;
+  return h+(S.mode==='table'?tableHTML(g):itemHTML(g));
 }
-function pickHTML(g){
-  let h=`<section><p class="step-title">1. 你是哪一组？</p><div class="groups">`+
-    S.groups.map(x=>`<button class="gbtn ${x.gender==='sister'?'sis':'bro'}" data-act="group" data-g="${esc(x.id)}" aria-pressed="${x.id===S.gid}"><span class="dot"></span>${esc(x.name)}</button>`).join('')+
-    `</div></section>`;
-  if(g){
-    const ms=g.members||[];
-    h+=`<section><p class="step-title">2. 点你的名字（${rangeLabel(S.week)}）</p>`+
-      (ms.length?`<div class="names">`+ms.map(m=>{const n=countOf(m.id);
-        return `<button class="nbtn ${g.gender==='sister'?'sis-g':'bro-g'}" data-act="me" data-m="${esc(m.id)}"><span class="av">${esc(initial(m.name))}</span><span class="nm">${esc(m.name)}</span><span class="badge ${n?'done':'todo'}">${n?n+'/10':'未填'}</span></button>`}).join('')+`</div>`
-      :`<div class="notice">这一组还没有名单，请联络管理员。</div>`)+`</section>`;
-  }
-  return h;
-}
-function cardHTML(g,m){
-  const n=countOf(m.id),cur=isThisWeek(S.week);
-  return `<section class="card ${g.gender==='sister'?'sis-g':'bro-g'}">
-    <div class="card-head"><span class="av">${esc(initial(m.name))}</span>
-      <div><h2>${esc(m.name)}</h2><p>${esc(g.name)}</p></div>
-      <button class="btn swap" data-act="swap">不是我</button></div>
-    <div class="wk"><button data-act="prev" aria-label="上一周">‹</button>
-      <div class="lbl">${rangeLabel(S.week)}<small>${cur?'这一周':'补填往周'}</small></div>
-      <button data-act="next" aria-label="下一周" ${cur?'disabled':''}>›</button></div>
-    <div class="tiles">${ITEMS.map(it=>`<button class="tile" data-act="tog" data-k="${it.k}" aria-pressed="${has(m.id,it.k)}"><span>${it.t}</span><span class="ic">${CHECK}</span></button>`).join('')}</div>
-    <div class="sum"><b>${n}/10</b><div class="bar"><i style="width:${n*10}%"></i></div></div>
-    <input class="field" id="mynote" placeholder="备注（选填，例如：这周出差）" maxlength="500" value="${esc(S.notes[m.id]||'')}">
-    <div class="done-row"><button class="btn primary big" data-act="done">完成</button></div>
-    <div class="saved">每一勾都已经自动保存</div>
+function itemHTML(g){
+  const ms=g.members||[],it=itemOf(S.item),n=ms.filter(m=>has(m.id,it.k)).length,idx=ITEMS.indexOf(it);
+  const chips=`<div class="items" id="items">${ITEMS.map(x=>{const c=ms.filter(m=>has(m.id,x.k)).length;
+    return `<button class="ibtn" data-act="item" data-k="${x.k}" aria-pressed="${x.k===it.k}"><b>${x.t}</b><span>${c}/${ms.length}</span></button>`}).join('')}</div>`;
+  const people=`<div class="people">${ms.map(m=>`<button class="pbtn" data-act="tog" data-m="${esc(m.id)}" aria-pressed="${has(m.id,it.k)}"><span class="nm">${esc(m.name)}</span><span class="ic">${CHECK}</span></button>`).join('')}</div>`;
+  const next=idx<ITEMS.length-1?ITEMS[idx+1]:null;
+  return chips+`<section class="panel"><div class="panel-head"><h3>${it.t}</h3><span class="meta">有做到 <b>${n}</b> / ${ms.length} 人</span></div>
+    <p class="hint" style="margin:-8px 0 0">点名字就勾上，再点一次取消。</p>
+    ${people}
+    <div class="bulk"><button class="btn" data-act="all">全部勾选</button><button class="btn" data-act="none" ${n?'':'disabled'}>全部取消</button></div>
+    <div class="nextbar">${next?`<button class="btn primary big" data-act="item" data-k="${next.k}">下一项：${next.t} ›</button>`:`<button class="btn primary big" data-act="copy">完成，复制本组统计</button>`}</div>
   </section>`;
+}
+function tableHTML(g){
+  const ms=g.members||[],gcls=g.gender==='sister'?'sis':'bro';
+  const rows=ms.map((mm,i)=>{const n=countOf(mm.id);
+    return `<tr><td class="c-no">${i+1}</td><td class="c-name"><div class="who"><span class="av">${esc(initial(mm.name))}</span>${esc(mm.name)}</div></td>
+      ${ITEMS.map(it=>`<td><button class="chk" data-act="tog" data-m="${esc(mm.id)}" data-k="${it.k}" aria-pressed="${has(mm.id,it.k)}" aria-label="${esc(mm.name)} ${it.t}">${CHECK}</button></td>`).join('')}
+      <td class="prog"><b>${n}/10</b><div class="bar"><i style="width:${n*10}%"></i></div></td>
+      <td class="c-note"><input class="note" id="note-${esc(mm.id)}" data-m="${esc(mm.id)}" value="${esc(S.notes[mm.id]||'')}" placeholder="备注" maxlength="500"></td></tr>`}).join('');
+  const foot=ITEMS.map(it=>`<td>${ms.filter(mm=>has(mm.id,it.k)).length}</td>`).join('');
+  return `<section class="sheet ${gcls}-g"><div class="sheet-head"><h2 style="font-size:1.1rem">本组总表</h2><div class="actions"><button class="btn" data-act="copy">复制本组统计</button></div></div>
+    <div class="scroll"><table><thead><tr><th class="c-no">序</th><th class="c-name">姓名</th>${ITEMS.map(i=>`<th class="item">${i.t}</th>`).join('')}<th>进度</th><th class="c-note">备注</th></tr></thead>
+    <tbody>${rows}</tbody><tfoot><tr><td></td><td class="c-name">合计</td>${foot}<td></td><td></td></tr></tfoot></table></div></section>`;
+}
+function summary(g){
+  const lines=[`【${g.name}】${rangeLabel(S.week)}`];
+  (g.members||[]).forEach((mm,i)=>{const d=ITEMS.filter(it=>has(mm.id,it.k)).map(it=>it.t),note=S.notes[mm.id]||'';
+    lines.push(`${i+1}. ${mm.name}  ${d.length}/10${d.length?'：'+d.join('、'):''}${note?'（'+note+'）':''}`)});
+  return lines.join('\n');
 }
 
 async function loadGroups(){
   const {data,error}=await sb.from('groups').select('*').order('sort');
   if(error){if(!S.groups.length)S.status='error';render();return}
-  S.groups=data||[];S.status='ready';
-  if(S.view==='card'&&!member(group(S.gid),S.mid)){S.view='pick';S.mid=null}
-  render();
+  S.groups=data||[];S.status='ready';render();
 }
 async function loadWeek(){
   const t=++token;
@@ -144,36 +156,41 @@ async function loadWeek(){
 }
 function refreshSoon(){clearTimeout(refreshT);refreshT=setTimeout(()=>{if(pending>0)refreshSoon();else loadWeek()},300)}
 function goWeek(d){S.week=d;S.marks=new Set();S.notes={};render();loadWeek()}
+async function write(mid,k,val){
+  const key=mid+'|'+k;if(S.marks.has(key)===val)return;
+  val?S.marks.add(key):S.marks.delete(key);
+  pending++;const err=await setMark(sb,S.week,mid,k,val);pending--;
+  if(err){toast('没保存成功，请检查网络后再点一次');refreshSoon()}
+}
+function scrollChip(){const el=document.querySelector('.ibtn[aria-pressed="true"]');if(el)el.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})}
 
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
-  const act=b.dataset.act;
-  if(act==='group'){S.gid=b.dataset.g;render()}
-  else if(act==='me'){S.mid=b.dataset.m;S.view='card';store('me',{gid:S.gid,mid:S.mid});render();window.scrollTo(0,0)}
-  else if(act==='swap'){S.view='pick';S.mid=null;store('me',undefined);if(!isThisWeek(S.week))goWeek(thisWeek);else render()}
+  const act=b.dataset.act,g=group(S.gid);
+  if(act==='group'){S.gid=b.dataset.g;store('myGroup',S.gid);render()}
+  else if(act==='swap'){S.gid=null;store('myGroup',undefined);render()}
   else if(act==='prev')goWeek(addWeeks(S.week,-1));
   else if(act==='next')goWeek(addWeeks(S.week,1));
-  else if(act==='done'){toast('谢谢，已经记录好了');S.view='pick';if(!isThisWeek(S.week))goWeek(thisWeek);else render()}
-  else if(act==='tog'){
-    const k=b.dataset.k,key=S.mid+'|'+k,val=!S.marks.has(key);
-    val?S.marks.add(key):S.marks.delete(key);render();
-    pending++;const err=await setMark(sb,S.week,S.mid,k,val);pending--;
-    if(err){toast('没保存成功，请检查网络后再点一次');refreshSoon()}
-  }
+  else if(act==='mode'){S.mode=b.dataset.m;store('mode',S.mode);render()}
+  else if(act==='item'){S.item=b.dataset.k;store('item',S.item);render();scrollChip();if(b.closest('.nextbar'))window.scrollTo({top:0,behavior:'smooth'})}
+  else if(act==='tog'){const k=b.dataset.k||S.item,mid=b.dataset.m;const p=write(mid,k,!has(mid,k));render();await p}
+  else if(act==='all'&&g){const ps=(g.members||[]).map(m=>write(m.id,S.item,true));render();await Promise.all(ps)}
+  else if(act==='none'&&g){const ps=(g.members||[]).map(m=>write(m.id,S.item,false));render();await Promise.all(ps)}
+  else if(act==='copy'&&g)copyText(summary(g));
 });
 document.addEventListener('change',async e=>{
-  if(e.target.id!=='mynote')return;
-  const text=e.target.value.trim();if((S.notes[S.mid]||'')===text)return;
-  S.notes[S.mid]=text;pending++;const err=await setNote(sb,S.week,S.mid,text);pending--;
+  if(!e.target.classList.contains('note'))return;
+  const mid=e.target.dataset.m,text=e.target.value.trim();if((S.notes[mid]||'')===text)return;
+  S.notes[mid]=text;pending++;const err=await setNote(sb,S.week,mid,text);pending--;
   toast(err?'备注没保存成功，请再试一次':'备注已保存');
 });
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='mynote')e.target.blur()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('note'))e.target.blur()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sb){loadGroups();loadWeek()}});
 
 render();
 if(sb){
   loadGroups();loadWeek();
-  sb.channel('member-view')
+  sb.channel('leader-view')
     .on('postgres_changes',{event:'*',schema:'public',table:'marks'},refreshSoon)
     .on('postgres_changes',{event:'*',schema:'public',table:'notes'},refreshSoon)
     .on('postgres_changes',{event:'*',schema:'public',table:'groups'},loadGroups)
