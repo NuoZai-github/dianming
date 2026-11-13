@@ -6,12 +6,13 @@ const ITEMS=[
 const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--ok-ink)"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const $=s=>document.querySelector(s);
 
-function sundayOf(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-x.getDay());return x}
+// 一周 = 周一到周日（周日是最后一天）
+function weekStart(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
 function addWeeks(d,n){const x=new Date(d);x.setDate(x.getDate()+n*7);return x}
 function wid(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function dm(d){return d.getDate()+'/'+(d.getMonth()+1)}
 function rangeLabel(d){const e=addWeeks(d,1);e.setDate(e.getDate()-1);return `${dm(d)} – ${dm(e)}/${e.getFullYear()}`}
-function isThisWeek(d){return wid(sundayOf(new Date()))===wid(d)}
+function isThisWeek(d){return wid(weekStart(new Date()))===wid(d)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function initial(name){return [...String(name||'?')][0]}
 

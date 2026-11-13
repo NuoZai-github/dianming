@@ -12,7 +12,7 @@ create table if not exists public.groups (
 
 -- 一行 = 某人某周做到某一项（有这行就是打勾）
 create table if not exists public.marks (
-  week_id   date not null,           -- 那一周的主日日期
+  week_id   date not null,           -- 那一周的周一日期（一周 = 周一到周日）
   member_id text not null,
   item      text not null check (item in ('zr','xp','cx','smdj','dj','slsb','smgz','cq','dg','tf')),
   created_at timestamptz not null default now(),

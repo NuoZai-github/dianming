@@ -116,7 +116,7 @@ tbody tr:hover td.c-name{background:var(--surface-2)}
 <script src="common.js"></script>
 <script>
 const sb=makeClient();
-const thisWeek=sundayOf(new Date());
+const thisWeek=weekStart(new Date());
 const S={groups:[],marks:new Set(),notes:{},week:thisWeek,tab:(location.hash||'').slice(1)||'stats',
   status:sb?'loading':'noconfig',editing:false,draft:null,confirmDel:null,range:load('range')||8,hist:null,histErr:false};
 let pending=0,refreshT=null,histT=null,token=0,htoken=0;

@@ -70,7 +70,7 @@
   </header>
   <main id="main"></main>
   <footer>
-    <div>周日至周六算一周。</div>
+    <div>周一至周日算一周（周日是最后一天）。</div>
     <div><a href="admin.html">管理员</a></div>
   </footer>
 </div>
@@ -81,7 +81,7 @@
 <script src="common.js"></script>
 <script>
 const sb=makeClient();
-const thisWeek=sundayOf(new Date());
+const thisWeek=weekStart(new Date());
 const S={groups:[],marks:new Set(),notes:{},week:thisWeek,gid:load('myGroup'),mode:load('mode')||'item',item:load('item')||ITEMS[0].k,
   status:sb?'loading':'noconfig'};
 let pending=0,refreshT=null,token=0;
