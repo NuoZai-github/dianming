@@ -86,7 +86,7 @@ insert into public.groups (id, name, gender, sort, members) values
   {"id":"s1m07","name":"萧紫伊"},{"id":"s1m08","name":"劉祖儿"}]'),
 ('s2','第二组姊妹','sister',5,'[
   {"id":"s2m01","name":"莉荔"},{"id":"s2m02","name":"忆欣"},{"id":"s2m03","name":"钰祺"},
-  {"id":"s2m04","name":"可芯"},{"id":"s2m05","name":"以埴"},{"id":"s2m06","name":"惠清"},
+  {"id":"s2m04","name":"可芯"},{"id":"s2m05","name":"谭以瑄"},{"id":"s2m06","name":"惠清"},
   {"id":"s2m07","name":"佳美"}]')
 on conflict (id) do nothing;
 
