@@ -1,6 +1,6 @@
 // 两个页面共用：操练项目、日期、资料库连线、小工具
 const ITEMS=[
-  {k:'zr',t:'主日'},{k:'xp',t:'小排'},{k:'cx',t:'晨兴'},{k:'smdj',t:'生命读经'},{k:'dj',t:'读经'},
+  {k:'zr',t:'主日'},{k:'sy',t:'申言'},{k:'xp',t:'小排'},{k:'cx',t:'晨兴'},{k:'smdj',t:'生命读经'},{k:'dj',t:'读经'},
   {k:'slsb',t:'属灵书报'},{k:'smgz',t:'生命读经共追'},{k:'cq',t:'成全聚会'},{k:'dg',t:'祷告聚会'},{k:'tf',t:'探访'}
 ];
 const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--ok-ink)"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -96,7 +96,7 @@ function memberFormHTML(f,title,saveAct){
 function readForm(form){const d=new FormData(form);return {name:String(d.get('name')||'').trim(),phone:String(d.get('phone')||'').trim(),note:String(d.get('note')||'').trim()}}
 
 // 网站有新版本时自动刷新，避免组长一直用旧页面（每次上线都要同时改这里和 version.txt）
-const APP_VERSION='2026-11-13.3';
+const APP_VERSION='2026-11-15.1';
 function watchVersion(isBusy){
   const check=async()=>{
     try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;

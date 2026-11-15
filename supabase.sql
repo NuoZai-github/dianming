@@ -14,7 +14,7 @@ create table if not exists public.groups (
 create table if not exists public.marks (
   week_id   date not null,           -- 那一周的周一日期（一周 = 周一到周日）
   member_id text not null,
-  item      text not null check (item in ('zr','xp','cx','smdj','dj','slsb','smgz','cq','dg','tf')),
+  item      text not null check (item in ('zr','xp','cx','smdj','dj','slsb','smgz','cq','dg','tf','sy')),
   created_at timestamptz not null default now(),
   primary key (week_id, member_id, item)
 );

@@ -157,7 +157,7 @@ function tableHTML(g){
   const rows=ms.map((mm,i)=>{const n=countOf(mm.id);
     return `<tr><td class="c-no">${i+1}</td><td class="c-name"><div class="who"><span class="av">${esc(initial(mm.name))}</span>${esc(mm.name)}</div></td>
       ${ITEMS.map(it=>`<td><button class="chk" data-act="tog" data-m="${esc(mm.id)}" data-k="${it.k}" aria-pressed="${has(mm.id,it.k)}" aria-label="${esc(mm.name)} ${it.t}">${CHECK}</button></td>`).join('')}
-      <td class="prog" data-prog="${esc(mm.id)}"><b>${n}/10</b><div class="bar"><i style="width:${n*10}%"></i></div></td>
+      <td class="prog" data-prog="${esc(mm.id)}"><b>${n}/${ITEMS.length}</b><div class="bar"><i style="width:${Math.round(n/ITEMS.length*100)}%"></i></div></td>
       <td class="c-note"><input class="note" id="note-${esc(mm.id)}" data-m="${esc(mm.id)}" value="${esc(S.notes[mm.id]||'')}" placeholder="备注" maxlength="500"></td></tr>`}).join('');
   const foot=ITEMS.map(it=>`<td data-foot="${it.k}">${ms.filter(mm=>has(mm.id,it.k)).length}</td>`).join('');
   return `<section class="sheet ${gcls}-g"><div class="sheet-head"><h2 style="font-size:1.1rem">本组总表</h2><div class="actions"><button class="btn" data-act="copy">复制本组统计</button></div></div>
@@ -167,7 +167,7 @@ function tableHTML(g){
 function summary(g){
   const lines=[`【${g.name}】${rangeLabel(S.week)}`];
   (g.members||[]).forEach((mm,i)=>{const d=ITEMS.filter(it=>has(mm.id,it.k)).map(it=>it.t),note=S.notes[mm.id]||'';
-    lines.push(`${i+1}. ${mm.name}  ${d.length}/10${d.length?'：'+d.join('、'):''}${note?'（'+note+'）':''}`)});
+    lines.push(`${i+1}. ${mm.name}  ${d.length}/${ITEMS.length}${d.length?'：'+d.join('、'):''}${note?'（'+note+'）':''}`)});
   return lines.join('\n');
 }
 
@@ -197,7 +197,7 @@ function update(){
   }
   if(S.mode==='table'&&table){
     table.querySelectorAll('.chk').forEach(b=>b.setAttribute('aria-pressed',String(has(b.dataset.m,b.dataset.k))));
-    table.querySelectorAll('[data-prog]').forEach(td=>{const n=countOf(td.dataset.prog);td.querySelector('b').textContent=n+'/10';td.querySelector('i').style.width=n*10+'%'});
+    table.querySelectorAll('[data-prog]').forEach(td=>{const n=countOf(td.dataset.prog);td.querySelector('b').textContent=n+'/'+ITEMS.length;td.querySelector('i').style.width=Math.round(n/ITEMS.length*100)+'%'});
     table.querySelectorAll('[data-foot]').forEach(td=>td.textContent=ms.filter(m=>has(m.id,td.dataset.foot)).length);
     table.querySelectorAll('input.note').forEach(i=>{if(i!==document.activeElement)i.value=S.notes[i.dataset.m]||''});
     return;

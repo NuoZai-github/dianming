@@ -167,7 +167,7 @@ const H={ // history helpers
   avg:(mid)=>{const L=H.L(),a=H.from(mid);if(L-a<1)return null;let s=0;for(let i=a;i<L;i++)s+=H.at(mid,i);return s/(L-a)}
 };
 const pct=v=>Math.round(v*100)+'%';
-const lv=c=>c===0?0:c<=3?1:c<=6?2:c<=9?3:4;
+const lv=c=>{const r=c/ITEMS.length;return c===0?0:r<=.3?1:r<=.6?2:r<1?3:4};
 
 /* ---------- render ---------- */
 function render(){
@@ -217,14 +217,14 @@ function statsHTML(){
   const kpis=since+`<div class="kpis">
     <div class="kpi"><span class="k">本周已填写</span><span class="v">${filled}<small> / ${N} 人</small></span><span class="d">还没填：${N-filled} 人（本周进行中）</span></div>
     <div class="kpi"><span class="k">上周整体完成度</span><span class="v">${lastP===null?'—':pct(lastP)}</span><span class="d">${lastP===null?'系统使用满一周后才会有':diff===null?'—':(diff>=0?'比前一周 ▲ '+diff:'比前一周 ▼ '+(-diff))+' 个百分点'}</span></div>
-    <div class="kpi"><span class="k">平均每人每周</span><span class="v">${fullAvg===null?'—':fullAvg.toFixed(1)}<small> / 10 项</small></span><span class="d">${L?`近 ${L} 个完整周`:'系统使用满一周后才会有'}</span></div>
+    <div class="kpi"><span class="k">平均每人每周</span><span class="v">${fullAvg===null?'—':fullAvg.toFixed(1)}<small> / ${ITEMS.length} 项</small></span><span class="d">${L?`近 ${L} 个完整周`:'系统使用满一周后才会有'}</span></div>
     <div class="kpi ${care.length?'alert':''}"><span class="k">需要关心</span><span class="v">${care.length}<small> 人</small></span><span class="d">连续 2 周以上没有任何记录</span></div>
   </div>`;
 
   const legend=`<div class="legend">${S.groups.map(g=>`<span><i style="background:${gColor(g)}"></i>${esc(g.name)}</span>`).join('')}<span class="hint">虚线 = 本周进行中</span></div>`;
   const tbl=`<details class="tbl"><summary>查看数据表</summary><div class="scroll"><table><thead><tr><th class="c-name">周</th>${S.groups.map(g=>`<th>${esc(g.name)}</th>`).join('')}<th>全部</th></tr></thead><tbody>${
     S.hist.weeks.map((w,i)=>`<tr><td class="c-name">${rangeLabel(w)}${i===L?'（本周）':''}</td>${S.groups.map(g=>`<td>${pct(H.gpct(g,i))}</td>`).join('')}<td>${pct(H.allPct(i))}</td></tr>`).reverse().join('')}</tbody></table></div></details>`;
-  const trend=`<section class="sheet"><div class="sheet-head"><div><h2>各组完成度趋势</h2><p>每周 = 全组勾选数 ÷（人数 × 10 项）</p></div>${legend}</div><div class="pad"><div class="chart" id="trend"></div></div>${tbl}</section>`;
+  const trend=`<section class="sheet"><div class="sheet-head"><div><h2>各组完成度趋势</h2><p>每周 = 全组勾选数 ÷（人数 × ${ITEMS.length} 项）</p></div>${legend}</div><div class="pad"><div class="chart" id="trend"></div></div>${tbl}</section>`;
 
   // 各项操练（只算完整周）
   const weeksFull=L;let rows=ITEMS.map(it=>{let n=0;ms.forEach(m=>{const x=S.hist.items[m.id];if(x&&x[it.k])n+=x[it.k]});const max=N*weeksFull;return {t:it.t,n,max,p:max?n/max:0}});
@@ -241,9 +241,9 @@ function statsHTML(){
   const body=S.groups.map(g=>`<tr class="grow"><td colspan="${S.hist.weeks.length+3}"><span class="dot" style="background:${gColor(g)}"></span>${esc(g.name)}</td></tr>`+
     (g.members||[]).map(m=>{const st=H.streak(m.id),c=H.at(m.id,L);
       const status=st>=2?`<span class="st warn">⚠ ${st} 周没填</span>`:c>0?`<span class="st ok">✓ 本周已填</span>`:`<span class="st mute">本周未填</span>`;
-      return `<tr><td class="c-name">${esc(m.name)}</td>${S.hist.weeks.map((w,i)=>{const v=H.at(m.id,i);return `<td class="hc lv${lv(v)}" data-tip="${esc(m.name)} · ${rangeLabel(w)}：${v}/10">${v||''}</td>`}).join('')}<td class="meta">${(a=>a===null?'—':a.toFixed(1))(H.avg(m.id))}</td><td>${status}</td></tr>`}).join('')).join('');
-  const heat=`<section class="sheet"><div class="sheet-head"><div><h2>每个人每周完成项数</h2><p>格子数字 = 那一周勾了几项（满分 10）</p></div>
-    <div class="scale">0<i class="lv0"></i><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i>10</div></div>
+      return `<tr><td class="c-name">${esc(m.name)}</td>${S.hist.weeks.map((w,i)=>{const v=H.at(m.id,i);return `<td class="hc lv${lv(v)}" data-tip="${esc(m.name)} · ${rangeLabel(w)}：${v}/${ITEMS.length}">${v||''}</td>`}).join('')}<td class="meta">${(a=>a===null?'—':a.toFixed(1))(H.avg(m.id))}</td><td>${status}</td></tr>`}).join('')).join('');
+  const heat=`<section class="sheet"><div class="sheet-head"><div><h2>每个人每周完成项数</h2><p>格子数字 = 那一周勾了几项（满分 ${ITEMS.length}）</p></div>
+    <div class="scale">0<i class="lv0"></i><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i>${ITEMS.length}</div></div>
     <div class="scroll"><table class="heat"><thead><tr><th class="c-name">组员</th>${heads}<th>平均</th><th>状态</th></tr></thead><tbody>${body}</tbody></table></div></section>`;
 
   return bar+kpis+trend+`<div class="grid2">${items}${careList}</div>`+heat;
@@ -307,7 +307,7 @@ function overviewHTML(){
     <div class="cards"><div class="stat"><span class="k">总人数</span><span class="v">${people}</span></div>
       <div class="stat"><span class="k">有操练</span><span class="v">${active}<small> / ${people} 人</small></span></div>
       <div class="stat"><span class="k">整体完成度</span><span class="v">${p}<small>%</small></span></div>
-      <div class="stat"><span class="k">十项全勾</span><span class="v">${full}<small> 人</small></span></div></div>
+      <div class="stat"><span class="k">全部项目都有</span><span class="v">${full}<small> 人</small></span></div></div>
     <div class="scroll"><table><thead><tr><th class="c-name">组别</th><th>人数</th>${ITEMS.map(i=>`<th class="item">${i.t}</th>`).join('')}<th>完成度</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 function sheetHTML(g){
@@ -319,7 +319,7 @@ function sheetHTML(g){
   const rows=ms.map((mm,i)=>{const n=countOf(mm.id);
     return `<tr><td class="c-no">${i+1}</td><td class="c-name"><div class="who"><span class="av">${esc(initial(mm.name))}</span><span>${esc(mm.name)}${mm.phone||mm.note?`<small class="sub">${esc([mm.phone,mm.note].filter(Boolean).join(' · '))}</small>`:''}</span></div></td>
       ${ITEMS.map(it=>`<td><button class="chk" data-act="tog" data-m="${esc(mm.id)}" data-k="${it.k}" aria-pressed="${has(mm.id,it.k)}" aria-label="${esc(mm.name)} ${it.t}">${CHECK}</button></td>`).join('')}
-      <td class="prog" data-prog="${esc(mm.id)}"><b>${n}/10</b><div class="bar"><i style="width:${n*10}%"></i></div></td>
+      <td class="prog" data-prog="${esc(mm.id)}"><b>${n}/${ITEMS.length}</b><div class="bar"><i style="width:${Math.round(n/ITEMS.length*100)}%"></i></div></td>
       <td class="c-note"><input class="note" id="note-${esc(mm.id)}" data-m="${esc(mm.id)}" value="${esc(S.notes[mm.id]||'')}" placeholder="备注" maxlength="500"></td></tr>`}).join('');
   const foot=ITEMS.map(it=>`<td data-foot="${it.k}">${ms.filter(mm=>has(mm.id,it.k)).length}</td>`).join('');
   const gp=Math.round(ms.reduce((a,mm)=>a+countOf(mm.id),0)/(ms.length*ITEMS.length)*100);
@@ -373,7 +373,7 @@ async function markRead(ids){
 function summary(g){
   const lines=[`【${g.name}】${rangeLabel(S.week)}`];
   (g.members||[]).forEach((mm,i)=>{const d=ITEMS.filter(it=>has(mm.id,it.k)).map(it=>it.t),note=S.notes[mm.id]||'';
-    lines.push(`${i+1}. ${mm.name}  ${d.length}/10${d.length?'：'+d.join('、'):''}${note?'（'+note+'）':''}`)});
+    lines.push(`${i+1}. ${mm.name}  ${d.length}/${ITEMS.length}${d.length?'：'+d.join('、'):''}${note?'（'+note+'）':''}`)});
   return lines.join('\n');
 }
 
@@ -415,7 +415,7 @@ function patchSheet(){
   const ms=g.members||[];
   if(tb.querySelectorAll('[data-prog]').length!==ms.length)return false;
   tb.querySelectorAll('.chk').forEach(b=>b.setAttribute('aria-pressed',String(has(b.dataset.m,b.dataset.k))));
-  tb.querySelectorAll('[data-prog]').forEach(td=>{const n=countOf(td.dataset.prog);td.querySelector('b').textContent=n+'/10';td.querySelector('i').style.width=n*10+'%'});
+  tb.querySelectorAll('[data-prog]').forEach(td=>{const n=countOf(td.dataset.prog);td.querySelector('b').textContent=n+'/'+ITEMS.length;td.querySelector('i').style.width=Math.round(n/ITEMS.length*100)+'%'});
   tb.querySelectorAll('[data-foot]').forEach(td=>td.textContent=ms.filter(m=>has(m.id,td.dataset.foot)).length);
   tb.querySelectorAll('input.note').forEach(i=>{if(i!==document.activeElement)i.value=S.notes[i.dataset.m]||''});
   const gp=ms.length?Math.round(ms.reduce((a,m)=>a+countOf(m.id),0)/(ms.length*ITEMS.length)*100):0;
