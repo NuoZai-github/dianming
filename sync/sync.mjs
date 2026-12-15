@@ -113,7 +113,7 @@ if (!ACCOUNT || !PASSWORD) await die('没有设定统计系统的账号密码（
 
 say('\n正在打开浏览器…');
 browser = await chromium.launch({ headless: !args.headed, channel: process.env.BROWSER_CHANNEL || undefined });
-const context = await browser.newContext({ locale: 'zh-CN', timezoneId: process.env.TZ || 'Asia/Kuala_Lumpur', viewport: { width: 1600, height: 1000 } });
+const context = await browser.newContext({ locale: 'zh-CN', timezoneId: process.env.TZ || 'Asia/Kuala_Lumpur', viewport: { width: 2560, height: 1200 } });
 await context.addInitScript(([d, c, dev]) => {
   try {
     const set = (k, v) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); };
@@ -162,7 +162,14 @@ if (!(await js(`document.body.innerText.includes('第 ${week} 周')`))) await di
 // 确认每个项目都有显示成栏位（只改画面显示）
 for (const mt of Object.values(MEETINGS)) {
   if (await js(`!!document.querySelector('td[data-meeting="${mt.id}"]')`)) continue;
-  await js(`(()=>{const el=[...document.querySelectorAll('button,div,span')].find(e=>e.childElementCount<=2&&e.innerText&&e.innerText.trim()==='${mt.chip}'&&e.closest('[class*=cursor-pointer],button')); if(el){el.click(); return 1} return 0})()`);
+  const clickChip = () => js(`(()=>{const el=[...document.querySelectorAll('button,div,span')].find(e=>e.childElementCount<=2&&e.innerText&&e.innerText.trim()==='${mt.chip}'&&e.closest('[class*=cursor-pointer],button')); if(el){el.click(); return 1} return 0})()`);
+  if (!(await clickChip())) {
+    // 栏位按钮太多时，部分会收进「更多 N」里，先展开再找
+    await js(`(()=>{const b=[...document.querySelectorAll('button,span,div')].find(e=>e.childElementCount<=2&&/^更多\\s*\\d+$/.test((e.innerText||'').trim())); if(b){b.click(); return 1} return 0})()`);
+    await sleep(800);
+    await clickChip();
+    await page.keyboard.press('Escape').catch(() => {});
+  }
   await sleep(1200);
   if (!(await js(`!!document.querySelector('td[data-meeting="${mt.id}"]')`))) await die(`统计系统找不到「${mt.chip}」这个栏位，为了安全已停止。`);
 }
