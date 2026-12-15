@@ -1,0 +1,8 @@
+{
+  "name": "chlife-sync",
+  "private": true,
+  "type": "module",
+  "description": "把点名网站的勾选同步到召会生活人数统计（GitHub Actions 每晚自动执行）",
+  "scripts": { "sync": "node sync.mjs" },
+  "dependencies": { "playwright": "^1.49.0" }
+}

@@ -1,2 +1,5 @@
 .vercel
 .env*
+sync/node_modules/
+sync/logs/
+sync/synced.json

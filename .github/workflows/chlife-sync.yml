@@ -1,0 +1,76 @@
+# 每晚自动把点名网站的勾选同步到召会生活人数统计（不需要开电脑）
+# 手动执行：GitHub 仓库 → Actions → 点名同步到统计系统 → Run workflow
+name: 点名同步到统计系统
+
+on:
+  schedule:
+    - cron: '30 15 * * *'   # 每天 23:30 马来西亚时间（= 15:30 UTC）。GitHub 有时会晚几分钟到半小时才开始。
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: '试跑（只列出要改的格子，不真的改）'
+        type: boolean
+        default: false
+
+concurrency: chlife-sync
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TZ: Asia/Kuala_Lumpur
+      CHLIFE_ACCOUNT: ${{ secrets.CHLIFE_ACCOUNT }}
+      CHLIFE_PASSWORD: ${{ secrets.CHLIFE_PASSWORD }}
+      STATE_FILE: ${{ github.workspace }}/state/synced.json
+      MODE: ${{ inputs.dry && '--dry' || '--yes' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # 「哪些格子是这个工具勾的」记在 sync-state 分支，不进 main，不会触发网站重新部署
+      - uses: actions/checkout@v4
+        with:
+          ref: sync-state
+          path: state
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: sync/package-lock.json
+
+      - name: 安装
+        working-directory: sync
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: 同步上一周
+        working-directory: sync
+        run: node sync.mjs --last $MODE
+
+      - name: 同步这一周
+        if: always()
+        working-directory: sync
+        run: node sync.mjs $MODE
+
+      - name: 保存记录
+        if: always()
+        working-directory: state
+        run: |
+          git config user.name "dianming-sync"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add synced.json
+          git diff --cached --quiet || (git commit -m "同步记录 $(date +%F)" && git push)
+
+      - name: 上传日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs
+          path: sync/logs/
+          retention-days: 14
+          if-no-files-found: ignore

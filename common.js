@@ -7,12 +7,14 @@ const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const $=s=>document.querySelector(s);
 
 // 一周 = 周一到周日（周日是最后一天）
+// 但「当前周」晚一天切换：星期一整天仍算上一周，方便周日忘记点名的人在星期一补点
+function currentWeek(){return weekStart(new Date(Date.now()-864e5))}
 function weekStart(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
 function addWeeks(d,n){const x=new Date(d);x.setDate(x.getDate()+n*7);return x}
 function wid(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function dm(d){return d.getDate()+'/'+(d.getMonth()+1)}
 function rangeLabel(d){const e=addWeeks(d,1);e.setDate(e.getDate()-1);return `${dm(d)} – ${dm(e)}/${e.getFullYear()}`}
-function isThisWeek(d){return wid(weekStart(new Date()))===wid(d)}
+function isThisWeek(d){return wid(currentWeek())===wid(d)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function initial(name){return [...String(name||'?')][0]}
 
@@ -96,7 +98,7 @@ function memberFormHTML(f,title,saveAct){
 function readForm(form){const d=new FormData(form);return {name:String(d.get('name')||'').trim(),phone:String(d.get('phone')||'').trim(),note:String(d.get('note')||'').trim()}}
 
 // 网站有新版本时自动刷新，避免组长一直用旧页面（每次上线都要同时改这里和 version.txt）
-const APP_VERSION='2026-11-16.1';
+const APP_VERSION='2026-12-15.1';
 function watchVersion(isBusy){
   const check=async()=>{
     try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;

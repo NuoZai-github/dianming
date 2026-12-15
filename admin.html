@@ -133,7 +133,7 @@ tbody tr:hover td.c-name{background:var(--surface-2)}
 <script src="common.js"></script>
 <script>
 const sb=makeClient();
-const thisWeek=weekStart(new Date());
+const thisWeek=currentWeek();
 const S={groups:[],marks:new Set(),notes:{},week:thisWeek,tab:(location.hash||'').slice(1)||'stats',
   status:sb?'loading':'noconfig',editing:false,draft:null,confirmDel:null,range:load('range')||8,hist:null,histErr:false,
   acts:[],actsLoaded:false};

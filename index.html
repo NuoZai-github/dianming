@@ -81,7 +81,7 @@
 <script src="common.js"></script>
 <script>
 const sb=makeClient();
-const thisWeek=weekStart(new Date());
+const thisWeek=currentWeek();
 const S={groups:[],marks:new Set(),notes:{},week:thisWeek,gid:load('myGroup'),mode:load('mode')||'item',item:load('item')||ITEMS[0].k,
   status:sb?'loading':'noconfig',form:null,saving:false};
 let pending=0,refreshT=null,token=0;
